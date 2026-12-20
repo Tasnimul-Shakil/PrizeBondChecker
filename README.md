@@ -8,7 +8,7 @@
 *Fast, modern, ad-free Bangladesh ৳100 Prize Bond camera scanner & automatic official draw checker for Android.*
 
 [![Download Latest APK](https://img.shields.io/badge/Download-Latest%20APK-006A4E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Tasnimul-Shakil/PrizeBondChecker/releases/latest)
-[![Version](https://img.shields.io/badge/Version-v1.6.0-EA883E?style=for-the-badge)](https://github.com/Tasnimul-Shakil/PrizeBondChecker/releases)
+[![Version](https://img.shields.io/badge/Version-v1.5.0-EA883E?style=for-the-badge)](https://github.com/Tasnimul-Shakil/PrizeBondChecker/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Tasnimul-Shakil/PrizeBondChecker/releases/latest)
 
 </div>
@@ -59,5 +59,5 @@ Copyright © 2026 **M. Tasnimul Hoque (`BanditXLive`)**. Licensed under the [Non
 ---
 
 <div align="center">
-  <sub>Built with ❤️ for Bangladesh • Prize Bond Scanner v1.6.0</sub>
+  <sub>Built with ❤️ for Bangladesh • Prize Bond Scanner v1.5.0</sub>
 </div>
