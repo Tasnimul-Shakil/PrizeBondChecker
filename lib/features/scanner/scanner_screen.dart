@@ -238,21 +238,54 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     String rawTextLatin = '';
 
     try {
-      if (!isLiveStream && imagePath != null && File(imagePath).existsSync() && _geminiOcr.isReady) {
-        final aiResult = await _geminiOcr.extractBondFromFile(imagePath);
-        if (aiResult != null) {
-          _handleDetectedBond(aiResult.serial, aiResult.series, imagePath: imagePath);
-          return;
-        }
-      }
-
-      // 1. Process with Devanagari model (primary for Bengali numerals ০-৯)
+      // 1. Auto-detect upside-down (180°) bond FIRST using fast on-device ML Kit layout check
+      // so neither Gemini Vision nor ML Kit ever tries to read an upside-down serial!
       final devanagariResult = await _devanagariRecognizer.processImage(inputImage);
       rawTextDevanagari = devanagariResult.text;
       var scanned = DigitNormalizer.extractPrimaryBond(rawTextDevanagari);
       final allBlocks = <TextBlock>[...devanagariResult.blocks];
 
-      // 2. If no valid 7-digit serial, also try Latin model
+      if (!isLiveStream && imagePath != null && File(imagePath).existsSync()) {
+        bool isUpsideDown = false;
+        final imgHeight = inputImage.metadata?.size.height ?? 0;
+
+        for (final block in allBlocks) {
+          final t = block.text;
+          if (t.contains('গণপ্রজাতন্ত্রী') || t.contains('বাংলাদেশ') || t.contains('একশত')) {
+            if (imgHeight > 0 && block.boundingBox.top > imgHeight * 0.45) {
+              isUpsideDown = true;
+              break;
+            }
+          }
+        }
+
+        if (isUpsideDown) {
+          await DocumentCropperService().rotateImageFile(imagePath, 180);
+          final rotatedInput = InputImage.fromFilePath(imagePath);
+          final rotDevResult = await _devanagariRecognizer.processImage(rotatedInput);
+          rawTextDevanagari = rotDevResult.text;
+          scanned = DigitNormalizer.extractPrimaryBond(rawTextDevanagari);
+          allBlocks
+            ..clear()
+            ..addAll(rotDevResult.blocks);
+        }
+      }
+
+      // 2. Now that the bond is right-side-up, try Gemini Vision AI if user enabled it!
+      if (!isLiveStream && imagePath != null && File(imagePath).existsSync() && _geminiOcr.isReady) {
+        final aiResult = await _geminiOcr.extractBondFromFile(imagePath);
+        if (aiResult != null) {
+          _handleDetectedBond(
+            aiResult.serial,
+            aiResult.series,
+            imagePath: imagePath,
+            usedAi: true,
+          );
+          return;
+        }
+      }
+
+      // 3. Offline ML Kit fallback: if no valid 7-digit serial, also try Latin model
       if (!scanned.isValid) {
         final latinResult = await _latinRecognizer.processImage(inputImage);
         rawTextLatin = latinResult.text;
@@ -340,7 +373,12 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     }
   }
 
-  void _handleDetectedBond(String serial, String? series, {String? imagePath}) async {
+  void _handleDetectedBond(
+    String serial,
+    String? series, {
+    String? imagePath,
+    bool usedAi = false,
+  }) async {
     _lastDetectionTime = DateTime.now();
 
     // Prevent duplicate scan if bond is already in the user's wallet
@@ -394,7 +432,12 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
       }
 
       if (!mounted) return;
-      _showSinglePreviewModal(serial: serial, series: series, imagePath: imagePath);
+      _showSinglePreviewModal(
+        serial: serial,
+        series: series,
+        imagePath: imagePath,
+        usedAi: usedAi,
+      );
     } else {
       // Batch Mode: continuous rapid capture (ignore duplicates)
       if (!_batchCapturedSerials.contains(serial) && !widget.widgetWalletService.containsSerial(serial)) {
@@ -868,7 +911,12 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     );
   }
 
-  void _showSinglePreviewModal({required String serial, String? series, String? imagePath}) async {
+  void _showSinglePreviewModal({
+    required String serial,
+    String? series,
+    String? imagePath,
+    bool usedAi = false,
+  }) async {
     await _stopImageStream();
 
     final result = await showModalBottomSheet<Bond>(
@@ -880,6 +928,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
         imagePath: imagePath,
         matchingEngine: widget.matchingEngine,
         walletService: widget.widgetWalletService,
+        usedAi: usedAi,
       ),
     );
 

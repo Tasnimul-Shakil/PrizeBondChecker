@@ -16,6 +16,7 @@ class PreviewEditModal extends StatefulWidget {
   final String? imagePath;
   final MatchingEngine matchingEngine;
   final WalletService walletService;
+  final bool usedAi;
 
   const PreviewEditModal({
     super.key,
@@ -23,6 +24,7 @@ class PreviewEditModal extends StatefulWidget {
     this.imagePath,
     required this.matchingEngine,
     required this.walletService,
+    this.usedAi = false,
   });
 
   @override
@@ -213,8 +215,8 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
                 Expanded(
                   child: Text(
                     _locale.isBangla
-                        ? 'পুরোনো ফন্টে ১ ও ৯ কাছাকাছি—ভুল মনে হলে নিচের হাইলাইট সংখ্যায় ট্যাপ করে ১↔৯ বদলান।'
-                        : 'Vintage font 1 & 9 look similar — tap any highlighted digit below to flip 1↔9.',
+                        ? 'যেকোনো সংখ্যায় ট্যাপ করে বদলান (১↔৯ সরাসরি বদলে যাবে)।'
+                        : 'Tap any digit below to change it (highlighted 1↔9 flips in 1 tap).',
                     style: TextStyle(
                       color: _theme.textPrimary,
                       fontSize: 11,
@@ -320,19 +322,51 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
             // Header
             Row(
               children: [
-                const Icon(Icons.verified, color: Color(0xFFD4AF37), size: 24),
+                Icon(Icons.verified_rounded, color: _theme.accentColor, size: 22),
                 const SizedBox(width: 8),
-                Text(
-                  _locale.isBangla ? 'বন্ড নম্বর যাচাই করুন' : 'Verify Bond Number',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    _locale.isBangla ? 'বন্ড নম্বর যাচাই করুন' : 'Verify Bond Number',
+                    style: TextStyle(
+                      color: _theme.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: widget.usedAi
+                        ? _theme.successColor.withOpacity(0.18)
+                        : _theme.surfaceElevated,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: widget.usedAi ? _theme.successColor : _theme.borderColor,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        widget.usedAi ? Icons.auto_awesome_rounded : Icons.offline_bolt_rounded,
+                        size: 13,
+                        color: widget.usedAi ? _theme.successColor : _theme.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        widget.usedAi ? 'AI' : 'ML Kit',
+                        style: TextStyle(
+                          color: widget.usedAi ? _theme.successColor : _theme.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white60),
+                  icon: Icon(Icons.close, color: _theme.textSecondary),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
