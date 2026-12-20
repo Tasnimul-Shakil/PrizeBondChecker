@@ -6,6 +6,7 @@ import 'features/home/my_bonds_screen.dart';
 import 'features/scanner/scanner_screen.dart';
 import 'features/settings/rules_screen.dart';
 import 'services/draw_service.dart';
+import 'services/gemini_ocr_service.dart';
 import 'services/locale_service.dart';
 import 'services/theme_service.dart';
 import 'services/update_service.dart';
@@ -30,12 +31,14 @@ void main() async {
   final walletService = WalletService();
   final localeService = LocaleService();
   final themeService = ThemeService();
+  final geminiOcrService = GeminiOcrService();
 
   // Initialize offline services and load cached data
   await drawService.initialize();
   await walletService.initialize();
   await localeService.initialize();
   await themeService.initialize();
+  await geminiOcrService.initialize();
 
   // Privacy-safe one-time anonymous install ping (first launch only)
   UpdateService.pingAnonymousInstallOnce();
@@ -108,6 +111,13 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 700), () {
+        if (mounted) {
+          GeminiOcrService.showFirstLaunchOnboardingIfNeeded(context);
+        }
+      });
+    });
     Future.delayed(const Duration(seconds: 3), () => _checkForAppUpdate(silent: true));
   }
 
