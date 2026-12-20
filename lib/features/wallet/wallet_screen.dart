@@ -482,9 +482,8 @@ class _WalletScreenState extends State<WalletScreen> {
                 ),
               ),
 
-              // Filter row
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              // Filter row + Summary pill
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Row(
                   children: [
@@ -496,7 +495,14 @@ class _WalletScreenState extends State<WalletScreen> {
                           _activeFilter = BondFilter.all;
                         });
                       },
+                      backgroundColor: const Color(0xFF131D2A),
                       selectedColor: const Color(0xFF006A4E),
+                      checkmarkColor: Colors.white,
+                      side: BorderSide(
+                        color: _activeFilter == BondFilter.all
+                            ? const Color(0xFF00FF66).withOpacity(0.5)
+                            : Colors.white12,
+                      ),
                       labelStyle: TextStyle(
                         color: _activeFilter == BondFilter.all ? Colors.white : Colors.white70,
                         fontWeight: FontWeight.bold,
@@ -512,12 +518,37 @@ class _WalletScreenState extends State<WalletScreen> {
                           _activeFilter = selected ? BondFilter.winningOnly : BondFilter.all;
                         });
                       },
+                      backgroundColor: const Color(0xFF131D2A),
                       selectedColor: const Color(0xFF006A4E),
+                      checkmarkColor: Colors.white,
+                      side: BorderSide(
+                        color: _activeFilter == BondFilter.winningOnly
+                            ? const Color(0xFF00FF66).withOpacity(0.5)
+                            : Colors.white12,
+                      ),
                       labelStyle: TextStyle(
                         color: _activeFilter == BondFilter.winningOnly ? Colors.white : Colors.white70,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const Spacer(),
+                    if (widget.walletService.count > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF131D2A),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white10),
+                        ),
+                        child: Text(
+                          '${_locale.formatNumber(filtered.length)}/${_locale.formatNumber(widget.walletService.count)}',
+                          style: const TextStyle(
+                            color: Color(0xFFD4AF37),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

@@ -46,3 +46,11 @@ scripts/*.pdf
 scripts/*_text.txt
 scripts/*_raw.txt
 scripts/node_modules/
+
+# Local secrets & signing keys
+.env
+.env.*
+*.jks
+*.keystore
+android/key.properties
+android/local.properties

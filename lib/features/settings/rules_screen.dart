@@ -130,7 +130,7 @@ class RulesScreen extends StatelessWidget {
                         border: Border.all(color: Colors.white12),
                       ),
                       child: const Text(
-                        'v1.0.11 (Build 12)',
+                        'v1.1.0 (Build 13)',
                         style: TextStyle(
                           color: Color(0xFFD4AF37),
                           fontSize: 12,

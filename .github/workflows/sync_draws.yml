@@ -1,0 +1,45 @@
+name: Auto Sync Bangladesh Bank Prize Bond Draws
+
+on:
+  schedule:
+    # Check every Sunday at 06:00 UTC (12:00 PM Bangladesh Time)
+    - cron: '0 6 * * 0'
+    # Extra checks right after official quarterly draw windows (Jan 31, Apr 30, Jul 31, Oct 31)
+    - cron: '0 8 1-5 2,5,8,11 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-draws:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install script dependencies
+        working-directory: scripts
+        run: npm ci
+
+      - name: Check & sync latest official Bangladesh Bank draw
+        run: node scripts/auto_sync_bb.js
+
+      - name: Commit & push updated draw results if changed
+        run: |
+          if git diff --quiet data/draws_endpoint.json assets/data/draws_history.json; then
+            echo "No new draws published. Nothing to commit."
+            exit 0
+          fi
+          LATEST=$(node -e "console.log(require('./data/draws_endpoint.json').latest_draw_no)")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/draws_endpoint.json assets/data/draws_history.json
+          git commit -m "chore(draws): auto-sync official Bangladesh Bank Draw #${LATEST}"
+          git push

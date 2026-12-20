@@ -60,19 +60,26 @@ class _DrawsScreenState extends State<DrawsScreen> {
 
   Future<void> _syncDraws({bool forceRefresh = false}) async {
     final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: const Color(0xFF131D2A),
-        duration: const Duration(seconds: 1),
+        duration: const Duration(seconds: 2),
         content: Row(
           children: [
             const SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF66)),
             ),
             const SizedBox(width: 12),
-            Text(_locale.isBangla ? 'অনলাইন সার্ভার থেকে তথ্য সংগ্রহ করা হচ্ছে...' : 'Checking remote draw endpoint...'),
+            Expanded(
+              child: Text(
+                _locale.isBangla
+                    ? 'নতুন প্রাইজ বন্ডের উইনিং লিস্ট যাচাই করা হচ্ছে...'
+                    : 'Checking for new prize bond winning lists...',
+              ),
+            ),
           ],
         ),
       ),
@@ -80,19 +87,40 @@ class _DrawsScreenState extends State<DrawsScreen> {
 
     final res = await widget.drawService.syncRemoteDraws(forceRefresh: forceRefresh);
     if (mounted) {
-      setState(() {});
+      setState(() {
+        if (res.newDrawsFound) {
+          _selectedDrawIndex = 0; // Jump to the newly added latest draw
+        }
+      });
+
+      final Color bgColor;
+      final IconData icon;
+      if (!res.success) {
+        bgColor = Colors.amber.shade900;
+        icon = Icons.cloud_off;
+      } else if (res.newDrawsFound) {
+        bgColor = const Color(0xFF006A4E);
+        icon = Icons.celebration;
+      } else {
+        bgColor = const Color(0xFF1E3E62);
+        icon = Icons.info_outline;
+      }
+
+      messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
-          backgroundColor: res.success ? const Color(0xFF006A4E) : Colors.amber.shade800,
+          backgroundColor: bgColor,
+          duration: const Duration(seconds: 4),
           content: Row(
             children: [
-              Icon(
-                res.success ? Icons.check_circle : Icons.cloud_off,
-                color: Colors.white,
-                size: 18,
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  res.localizedMessage(_locale.isBangla),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                ),
               ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(res.message)),
             ],
           ),
         ),
@@ -179,20 +207,21 @@ class _DrawsScreenState extends State<DrawsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final draws = widget.drawService.draws;
-    final activeDraw =
-        draws.isNotEmpty && _selectedDrawIndex < draws.length ? draws[_selectedDrawIndex] : null;
-
-    final lastSync = widget.drawService.lastSyncTime;
-    final lastSyncText = lastSync != null
-        ? DateFormat('d MMM, h:mm a').format(lastSync)
-        : (_locale.isBangla ? 'অফলাইন ডেটাবেস' : 'Bundled Database (Offline)');
-
-    final totalNumbers = widget.drawService.totalWinningNumbers;
-
     return AnimatedBuilder(
-      animation: _locale,
+      animation: Listenable.merge([_locale, widget.drawService]),
       builder: (context, _) {
+        final currentDraws = widget.drawService.draws;
+        final currentActive =
+            currentDraws.isNotEmpty && _selectedDrawIndex < currentDraws.length
+                ? currentDraws[_selectedDrawIndex]
+                : (currentDraws.isNotEmpty ? currentDraws.first : null);
+        final isOffline = widget.drawService.isOfflineFallback;
+        final syncedTime = widget.drawService.lastSyncTime;
+        final totalNumbers = widget.drawService.totalWinningNumbers;
+        final syncedText = syncedTime != null
+            ? DateFormat('d MMM, h:mm a').format(syncedTime)
+            : (_locale.isBangla ? 'অফলাইন ডেটাবেস' : 'Offline Database');
+
         return Scaffold(
           backgroundColor: const Color(0xFF0B192C),
           appBar: AppBar(
@@ -206,7 +235,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
               const LanguageToggleButton(),
               IconButton(
                 icon: const Icon(Icons.tune, color: Colors.white70),
-                tooltip: _locale.isBangla ? 'সেটিংস' : 'Endpoint Settings',
+                tooltip: _locale.isBangla ? 'সিঙ্ক সেটিংস' : 'Endpoint Settings',
                 onPressed: _openSyncSettingsDialog,
               ),
               IconButton(
@@ -217,23 +246,107 @@ class _DrawsScreenState extends State<DrawsScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF66)),
                       )
                     : const Icon(Icons.sync, color: Color(0xFF00FF66)),
-                tooltip: _locale.isBangla ? 'সিঙ্ক ড্র' : 'Sync Latest Draws',
-                onPressed: () => _syncDraws(forceRefresh: true),
+                tooltip: _locale.isBangla ? 'নতুন ড্র সিঙ্ক করুন' : 'Sync New Draws',
+                onPressed: widget.drawService.isLoading ? null : () => _syncDraws(),
               ),
             ],
           ),
-          body: draws.isEmpty
+          body: currentDraws.isEmpty
               ? Center(
-                  child: Text(
-                    _locale.isBangla ? 'কোনো ড্র তথ্য পাওয়া যায়নি।' : 'No official draws loaded.',
-                    style: const TextStyle(color: Colors.white60),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _locale.isBangla ? 'কোনো ড্র তথ্য পাওয়া যায়নি।' : 'No official draws loaded.',
+                        style: const TextStyle(color: Colors.white60),
+                      ),
+                      const SizedBox(height: 12),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF006A4E),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => _syncDraws(),
+                        icon: const Icon(Icons.sync, size: 18),
+                        label: Text(_locale.t('sync_now')),
+                      ),
+                    ],
                   ),
                 )
               : Column(
                   children: [
+                    // Sync Status Banner with one-tap Sync button
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF131D2A),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isOffline
+                                ? Colors.amber.withOpacity(0.4)
+                                : const Color(0xFF006A4E).withOpacity(0.6),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isOffline ? Icons.cloud_off : Icons.cloud_done,
+                              color: isOffline ? Colors.amber.shade400 : const Color(0xFF00FF66),
+                              size: 18,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${_locale.t('latest_draw')}: ${_locale.t('draw_no')}${_locale.formatNumber(currentDraws.first.drawNumber)}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_locale.t('last_checked')}: $syncedText',
+                                    style: const TextStyle(color: Colors.white54, fontSize: 10.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF006A4E),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: widget.drawService.isLoading ? null : () => _syncDraws(),
+                              icon: widget.drawService.isLoading
+                                  ? const SizedBox(
+                                      width: 13,
+                                      height: 13,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    )
+                                  : const Icon(Icons.sync, size: 15),
+                              label: Text(
+                                _locale.t('sync_now'),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                     // Search Bar
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Row(
                         children: [
                           Expanded(
@@ -241,6 +354,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                               controller: _searchController,
                               style: const TextStyle(color: Colors.white),
                               keyboardType: TextInputType.number,
+                              onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
                                 hintText: _locale.isBangla
                                     ? '৭-সংখ্যার নম্বর লিখে ফলাফল খুঁজুন...'
@@ -321,9 +435,9 @@ class _DrawsScreenState extends State<DrawsScreen> {
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        itemCount: draws.length,
+                        itemCount: currentDraws.length,
                         itemBuilder: (ctx, i) {
-                          final d = draws[i];
+                          final d = currentDraws[i];
                           final isSelected = i == _selectedDrawIndex;
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -346,7 +460,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                     ),
 
                     // Active Draw Summary Header
-                    if (activeDraw != null)
+                    if (currentActive != null)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         child: Container(
@@ -362,7 +476,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${_locale.t('draw_no')}${_locale.formatNumber(activeDraw.drawNumber)} • ${DateFormat('d MMMM yyyy').format(activeDraw.drawDate)}',
+                                    '${_locale.t('draw_no')}${_locale.formatNumber(currentActive.drawNumber)} • ${DateFormat('d MMMM yyyy').format(currentActive.drawDate)}',
                                     style: const TextStyle(
                                       color: Color(0xFFD4AF37),
                                       fontWeight: FontWeight.bold,
@@ -371,16 +485,12 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${_locale.isBangla ? "মোট বিজয়ী সংখ্যা:" : "Winning numbers:"} ${_locale.formatNumber(totalNumbers)}',
+                                    '${_locale.isBangla ? "এই ড্রয়ে বিজয়ী সংখ্যা:" : "Winners in this draw:"} ${_locale.formatNumber(currentActive.totalWinnersCount)} • ${_locale.isBangla ? "মোট সক্রিয়:" : "Total indexed:"} ${_locale.formatNumber(totalNumbers)}',
                                     style: const TextStyle(color: Colors.white54, fontSize: 11),
                                   ),
                                 ],
                               ),
                               const Spacer(),
-                              Text(
-                                lastSyncText,
-                                style: const TextStyle(color: Colors.white38, fontSize: 10),
-                              ),
                             ],
                           ),
                         ),
@@ -388,15 +498,15 @@ class _DrawsScreenState extends State<DrawsScreen> {
 
                     // Prize Numbers Expansion List
                     Expanded(
-                      child: activeDraw == null
+                      child: currentActive == null
                           ? const SizedBox()
                           : ListView(
                               padding: const EdgeInsets.all(16),
                               children: [
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_1st'),
-                                  amount: '৳১৬,০০,০০০' == '৳১৬,০০,০০০' && _locale.isBangla ? '৳১৬,০০,০০০' : '৳16,00,000',
-                                  numbers: activeDraw.firstPrize,
+                                  amount: _locale.isBangla ? '৳৬,০০,০০০' : '৳6,00,000',
+                                  numbers: currentActive.firstPrize,
                                   cardColor: const Color(0xFFD4AF37).withOpacity(0.15),
                                   accentColor: const Color(0xFFFFF176),
                                 ),
@@ -404,7 +514,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_2nd'),
                                   amount: _locale.isBangla ? '৳৩,২৫,০০০' : '৳3,25,000',
-                                  numbers: activeDraw.secondPrize,
+                                  numbers: currentActive.secondPrize,
                                   cardColor: const Color(0xFF006A4E).withOpacity(0.2),
                                   accentColor: const Color(0xFF00FF66),
                                 ),
@@ -412,7 +522,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_3rd'),
                                   amount: _locale.isBangla ? '৳১,০০,০০০' : '৳1,00,000',
-                                  numbers: activeDraw.thirdPrize,
+                                  numbers: currentActive.thirdPrize,
                                   cardColor: const Color(0xFF131D2A),
                                   accentColor: const Color(0xFF81D4FA),
                                 ),
@@ -420,7 +530,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_4th'),
                                   amount: _locale.isBangla ? '৳৫০,০০০' : '৳50,000',
-                                  numbers: activeDraw.fourthPrize,
+                                  numbers: currentActive.fourthPrize,
                                   cardColor: const Color(0xFF131D2A),
                                   accentColor: const Color(0xFFFFB74D),
                                 ),
@@ -428,7 +538,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_5th'),
                                   amount: _locale.isBangla ? '৳১০,০০০' : '৳10,000',
-                                  numbers: activeDraw.fifthPrize,
+                                  numbers: currentActive.fifthPrize,
                                   cardColor: const Color(0xFF131D2A),
                                   accentColor: Colors.white70,
                                 ),

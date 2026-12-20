@@ -5,6 +5,7 @@ import '../../core/matching_engine.dart';
 import '../../models/bond.dart';
 import '../../models/draw.dart';
 import '../../services/document_cropper_service.dart';
+import '../../services/locale_service.dart';
 import '../../services/wallet_service.dart';
 
 /// Bottom modal sheet shown after a single bond is scanned to allow manual verification,
@@ -30,6 +31,7 @@ class PreviewEditModal extends StatefulWidget {
 class _PreviewEditModalState extends State<PreviewEditModal> {
   late final TextEditingController _serialController;
   late final TextEditingController _tagController;
+  final LocaleService _locale = LocaleService();
   String? _currentImagePath;
   int _imageKeyIndex = 0;
 
@@ -125,9 +127,9 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
               children: [
                 const Icon(Icons.verified, color: Color(0xFFD4AF37), size: 24),
                 const SizedBox(width: 8),
-                const Text(
-                  'Verify Bond Number',
-                  style: TextStyle(
+                Text(
+                  _locale.isBangla ? 'বন্ড নম্বর যাচাই করুন' : 'Verify Bond Number',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -166,9 +168,9 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'WINNING BOND DETECTED!',
-                            style: TextStyle(
+                          Text(
+                            _locale.isBangla ? 'বিজয়ী বন্ড পাওয়া গেছে!' : 'WINNING BOND DETECTED!',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -177,7 +179,7 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${_instantMatches.first.tierName} (${_instantMatches.first.tierNameBn}) - ${DigitNormalizer.formatCurrencyBDT(_instantMatches.first.prizeAmount)}',
+                            '${_locale.isBangla ? _instantMatches.first.tierNameBn : _instantMatches.first.tierName} - ${_locale.formatCurrency(_instantMatches.first.prizeAmount)}',
                             style: const TextStyle(
                               color: Color(0xFFFFF176),
                               fontWeight: FontWeight.bold,
@@ -185,7 +187,7 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
                             ),
                           ),
                           Text(
-                            'Draw #${_instantMatches.first.drawNumber}',
+                            '${_locale.t('draw_no')}${_locale.formatNumber(_instantMatches.first.drawNumber)}',
                             style: const TextStyle(color: Colors.white70, fontSize: 11),
                           ),
                         ],
@@ -206,14 +208,14 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline, color: Color(0xFFD4AF37), size: 22),
-                    SizedBox(width: 10),
+                    const Icon(Icons.info_outline, color: Color(0xFFD4AF37), size: 22),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'This bond number is already in your wallet. Each number can only be added once.',
-                        style: TextStyle(
+                        _locale.t('duplicate_bond_msg'),
+                        style: const TextStyle(
                           color: Color(0xFFFFF176),
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -320,7 +322,7 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
               ),
               decoration: InputDecoration(
                 counterText: '',
-                labelText: '7-Digit Bond Number',
+                labelText: _locale.isBangla ? '৭-সংখ্যার বন্ড নম্বর' : '7-Digit Bond Number',
                 hintText: '0786345',
                 hintStyle: const TextStyle(color: Colors.white24, letterSpacing: 4),
                 labelStyle: const TextStyle(color: Colors.white60),
@@ -372,7 +374,9 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
               controller: _tagController,
               style: const TextStyle(color: Colors.white, fontSize: 14),
               decoration: InputDecoration(
-                labelText: 'Tag / Label (Optional, e.g. Gift, Personal)',
+                labelText: _locale.isBangla
+                    ? 'ট্যাগ / লেবেল (ঐচ্ছিক, যেমন: উপহার, ব্যক্তিগত)'
+                    : 'Tag / Label (Optional, e.g. Gift, Personal)',
                 labelStyle: const TextStyle(color: Colors.white60),
                 filled: true,
                 fillColor: Colors.white.withOpacity(0.06),
@@ -424,7 +428,9 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
                       Navigator.pop(context, confirmedBond);
                     },
               child: Text(
-                isAlreadySaved ? 'Already in Wallet' : 'Confirm & Save to Wallet',
+                isAlreadySaved
+                    ? (_locale.isBangla ? 'ইতিমধ্যে ওয়ালেটে আছে' : 'Already in Wallet')
+                    : (_locale.isBangla ? 'নিশ্চিত ও ওয়ালেটে সংরক্ষণ' : 'Confirm & Save to Wallet'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
             ),

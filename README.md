@@ -39,9 +39,13 @@ A mobile utility application designed for **Android & iOS** (built with Flutter)
 - **Search & Filters**: Filter by Winner status, by Series, or search by tags and numbers.
 - **Export / Import Backup**: Export and restore wallet collections via JSON.
 
-### 5. Official Draws Archive & Remote Sync
-- **Bundled Offline Database**: Ships with historical draw records (`assets/data/draws_history.json`) for the last 8 quarters (Draws 112 through 119).
-- **Remote Sync Service**: Checks hosted JSON endpoints (GitHub Raw / Supabase / REST) with local caching and offline fallback.
+### 5. Official Draws Archive & Automatic Sync
+- **Bundled Offline Database**: Ships with the latest 8 quarterly official draw records (`assets/data/draws_history.json`, Draws #118–#125, covering the 2-year legal claim window).
+- **Smart Remote Sync**: Tapping **Sync** checks `data/draws_endpoint.json` with cache-busting headers.
+  - If a newer draw is published, it downloads, persists locally, updates the O(1) matching index, and notifies you with the new draw number(s).
+  - If no new draw has been published yet, it clearly tells you that no new winning list has been added.
+  - When upgrading the app, the newer bundled asset automatically supersedes any older cached data.
+- **Automated GitHub Actions Sync**: `.github/workflows/sync_draws.yml` runs automatically every Sunday and right after quarterly draw dates (Jan 31, Apr 30, Jul 31, Oct 31) via `scripts/auto_sync_bb.js` to fetch official Bangladesh Bank PDFs, validate all 46 winning numbers, update `data/draws_endpoint.json` and `assets/data/draws_history.json`, and push to `main`.
 
 ---
 
@@ -98,6 +102,22 @@ dart test/dart_test_runner.dart
 ```powershell
 node scripts/verify_engine.js
 ```
+
+### Running the Automatic Bangladesh Bank Draw Sync Check:
+```bash
+node scripts/auto_sync_bb.js
+```
+
+### Git Workflow & Automated Releases
+1. Stage and commit changes:
+   ```bash
+   git add -A
+   git commit -m "feat: automatic Bangladesh Bank draw sync and Draw #125 update"
+   git push origin main
+   ```
+2. GitHub Actions automatically runs:
+   - `.github/workflows/sync_draws.yml`: Checks Bangladesh Bank for new quarterly draws and commits updates automatically.
+   - `.github/workflows/build_apk.yml`: Runs tests and builds split-per-ABI Android APKs on push.
 
 ---
 

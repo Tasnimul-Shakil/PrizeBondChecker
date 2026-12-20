@@ -78,7 +78,7 @@ function formatBDT(amount, bengali = false) {
 
 // 2. Matching Engine implementation
 class InvertedIndexMatchingEngine {
-  constructor(draws, referenceDate = new Date('2026-09-11')) {
+  constructor(draws, referenceDate = new Date()) {
     this.index = new Map();
     this.draws = draws;
     this.referenceDate = referenceDate;
@@ -90,21 +90,44 @@ class InvertedIndexMatchingEngine {
     const twoYearsAgo = new Date(this.referenceDate);
     twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
 
+    const tierMeta = {
+      '1st': { tier: 1, name: '1st Prize', amount: 600000 },
+      '2nd': { tier: 2, name: '2nd Prize', amount: 325000 },
+      '3rd': { tier: 3, name: '3rd Prize', amount: 100000 },
+      '4th': { tier: 4, name: '4th Prize', amount: 50000 },
+      '5th': { tier: 5, name: '5th Prize', amount: 10000 },
+    };
+
     for (const draw of this.draws) {
-      const drawDate = new Date(draw.drawDate);
+      const drawNumber = draw.draw_no ?? draw.drawNumber;
+      const drawDateStr = draw.draw_date ?? draw.drawDate;
+      const drawDate = new Date(drawDateStr);
       const isClaimable = drawDate >= twoYearsAgo;
 
       if (!isClaimable) continue;
 
-      for (const prize of draw.prizes) {
+      const entries = Array.isArray(draw.prizes)
+        ? draw.prizes.map((p) => ({
+            tier: p.tier,
+            name: p.name,
+            amount: p.amount,
+            winningNumbers: p.winningNumbers,
+          }))
+        : Object.entries(draw.prizes || {}).map(([key, nums]) => ({
+            ...tierMeta[key],
+            winningNumbers: nums,
+          }));
+
+      for (const prize of entries) {
+        if (!prize || !Array.isArray(prize.winningNumbers)) continue;
         for (const num of prize.winningNumbers) {
           const cleanNum = num.trim().padStart(7, '0');
           if (!this.index.has(cleanNum)) {
             this.index.set(cleanNum, []);
           }
           this.index.get(cleanNum).push({
-            drawNumber: draw.drawNumber,
-            drawDate: draw.drawDate,
+            drawNumber,
+            drawDate: drawDateStr,
             tier: prize.tier,
             tierName: prize.name,
             amount: prize.amount,
@@ -153,19 +176,37 @@ console.log(`Loaded ${drawsData.draws.length} official draws from assets/data/dr
 const engine = new InvertedIndexMatchingEngine(drawsData.draws);
 console.log(`Indexed ${engine.index.size} unique winning numbers across active draws`);
 
-// Check 1st prize in Draw 119 ('0782341')
-const match1 = engine.checkSerial('0782341');
-console.assert(match1.length > 0, 'Should find match for 0782341');
-console.assert(match1[0].tier === 1, 'Should be 1st prize');
-console.assert(match1[0].amount === 600000, 'Should be ৳600,000');
-console.log(`✓ 1st Prize O(1) Match: 0782341 -> ${match1[0].tierName} (${formatBDT(match1[0].amount)}) in Draw #${match1[0].drawNumber}`);
+const latestDraw = drawsData.draws[0];
+const firstWinner = latestDraw.prizes['1st'][0];
+const secondWinner = latestDraw.prizes['2nd'][0];
 
-// Check 2nd prize in Draw 118 ('0871239')
-const match2 = engine.checkSerial('0871239');
-console.assert(match2.length > 0, 'Should find match for 0871239');
-console.assert(match2[0].tier === 2, 'Should be 2nd prize');
-console.assert(match2[0].amount === 325000, 'Should be ৳325,000');
-console.log(`✓ 2nd Prize O(1) Match: 0871239 -> ${match2[0].tierName} (${formatBDT(match2[0].amount)}) in Draw #${match2[0].drawNumber}`);
+// Check 1st prize in latest draw
+const match1 = engine.checkSerial(firstWinner);
+if (match1.length === 0 || match1[0].tier !== 1 || match1[0].amount !== 600000) {
+  throw new Error(`1st prize check failed for ${firstWinner}`);
+}
+console.log(`✓ 1st Prize O(1) Match: ${firstWinner} -> ${match1[0].tierName} (${formatBDT(match1[0].amount)}) in Draw #${match1[0].drawNumber}`);
+
+// Check 2nd prize in latest draw
+const match2 = engine.checkSerial(secondWinner);
+if (match2.length === 0 || match2[0].tier !== 2 || match2[0].amount !== 325000) {
+  throw new Error(`2nd prize check failed for ${secondWinner}`);
+}
+console.log(`✓ 2nd Prize O(1) Match: ${secondWinner} -> ${match2[0].tierName} (${formatBDT(match2[0].amount)}) in Draw #${match2[0].drawNumber}`);
+
+// Verify exact 46 winners per draw
+for (const draw of drawsData.draws) {
+  const total =
+    draw.prizes['1st'].length +
+    draw.prizes['2nd'].length +
+    draw.prizes['3rd'].length +
+    draw.prizes['4th'].length +
+    draw.prizes['5th'].length;
+  if (total !== 46) {
+    throw new Error(`Draw #${draw.draw_no} expected 46 winners, got ${total}`);
+  }
+}
+console.log(`✓ All ${drawsData.draws.length} active draws verified with 46 winning numbers each`);
 
 // Check non-winning number
 const nonWinner = engine.checkSerial('0000000');

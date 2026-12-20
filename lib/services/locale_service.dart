@@ -328,13 +328,21 @@ class LocaleService extends ChangeNotifier {
       AppLanguage.english: 'Select Draw Number',
       AppLanguage.bangla: 'ড্র নম্বর নির্বাচন করুন',
     },
+    'sync_now': {
+      AppLanguage.english: 'Sync Now',
+      AppLanguage.bangla: 'সিঙ্ক করুন',
+    },
+    'last_checked': {
+      AppLanguage.english: 'Last checked',
+      AppLanguage.bangla: 'সর্বশেষ যাচাই',
+    },
     'official_bb_source': {
       AppLanguage.english: 'Official Data: Bangladesh Bank (100 Taka Bond)',
       AppLanguage.bangla: 'অফিসিয়াল তথ্যসূত্র: বাংলাদেশ ব্যাংক (১০০ টাকা বন্ড)',
     },
     'prize_1st': {
-      AppLanguage.english: '1st Prize - ৳16,00,000 (1 per series)',
-      AppLanguage.bangla: '১ম পুরস্কার - ১৬,০০,০০০ টাকা (প্রতি সিরিজে ১টি)',
+      AppLanguage.english: '1st Prize - ৳6,00,000 (1 per series)',
+      AppLanguage.bangla: '১ম পুরস্কার - ৬,০০,০০০ টাকা (প্রতি সিরিজে ১টি)',
     },
     'prize_2nd': {
       AppLanguage.english: '2nd Prize - ৳3,25,000 (1 per series)',

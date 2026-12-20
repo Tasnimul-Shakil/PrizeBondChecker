@@ -287,17 +287,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Future<void> _syncAndRecalculate() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final res = await widget.drawService.syncRemoteDraws();
+    _recalculateSummary();
+    if (!mounted) return;
+
+    final Color bgColor;
+    final IconData icon;
+    if (!res.success) {
+      bgColor = Colors.amber.shade900;
+      icon = Icons.cloud_off;
+    } else if (res.newDrawsFound) {
+      bgColor = const Color(0xFF006A4E);
+      icon = Icons.celebration;
+    } else {
+      bgColor = const Color(0xFF1E3E62);
+      icon = Icons.info_outline;
+    }
+
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        backgroundColor: bgColor,
+        duration: const Duration(seconds: 4),
+        content: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                res.localizedMessage(_locale.isBangla),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bondsCount = widget.walletService.count;
     final totalInvestment = widget.walletService.totalPortfolioValue;
-    final winningAmount = _summary?.totalPrizeAmount ?? 0.0;
-    final winningCount = _summary?.winningBondsCount ?? 0;
-    final latestDraw = widget.drawService.latestDraw;
 
     return AnimatedBuilder(
-      animation: _locale,
+      animation: Listenable.merge([_locale, widget.drawService]),
       builder: (context, _) {
+        final summary = widget.matchingEngine.checkAllBonds(widget.walletService.bonds);
+        final winningAmount = summary.totalPrizeAmount;
+        final winningCount = summary.winningBondsCount;
+        final latestDraw = widget.drawService.latestDraw;
+
         return Scaffold(
           backgroundColor: const Color(0xFF0B192C),
           appBar: AppBar(
@@ -339,29 +381,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             actions: [
               const LanguageToggleButton(),
               IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white70),
-                tooltip: _locale.isBangla ? 'রিফ্রেশ' : 'Refresh',
-                onPressed: () {
-                  _recalculateSummary();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 1),
-                      backgroundColor: const Color(0xFF006A4E),
-                      content: Text(
-                        _locale.isBangla
-                            ? 'সবগুলো ড্রয়ের সাথে ফলাফল যাচাই করা হয়েছে!'
-                            : 'Results re-checked across all 8 draws!',
-                      ),
-                    ),
-                  );
-                },
+                icon: widget.drawService.isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF66)),
+                      )
+                    : const Icon(Icons.sync, color: Color(0xFF00FF66)),
+                tooltip: _locale.isBangla ? 'নতুন ড্র সিঙ্ক করুন' : 'Sync New Draws',
+                onPressed: widget.drawService.isLoading ? null : _syncAndRecalculate,
               ),
             ],
           ),
           body: RefreshIndicator(
-            onRefresh: () async {
-              _recalculateSummary();
-            },
+            onRefresh: _syncAndRecalculate,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -685,7 +718,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${_locale.t('draw_date')}: ${draw.drawDate.toIso8601String().substring(0, 10)} • ${_locale.isBangla ? "১ম পুরস্কার ১৬ লাখ" : "1st Prize 16L"}',
+                  '${_locale.t('draw_date')}: ${draw.drawDate.toIso8601String().substring(0, 10)} • ${_locale.isBangla ? "১ম পুরস্কার ৬ লাখ" : "1st Prize 6L"} • ${_locale.formatNumber(widget.drawService.draws.length)}${_locale.isBangla ? "টি ড্র সক্রিয়" : " active"}',
                   style: const TextStyle(color: Colors.white60, fontSize: 12),
                 ),
               ],
