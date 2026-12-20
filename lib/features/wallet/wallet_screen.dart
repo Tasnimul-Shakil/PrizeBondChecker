@@ -6,6 +6,7 @@ import '../../models/bond.dart';
 import '../../models/draw.dart';
 import '../../services/document_cropper_service.dart';
 import '../../services/locale_service.dart';
+import '../../services/theme_service.dart';
 import '../../services/wallet_service.dart';
 import 'manual_add_modal.dart';
 
@@ -32,6 +33,7 @@ class _WalletScreenState extends State<WalletScreen> {
   BondFilter _activeFilter = BondFilter.all;
   String? _selectedSeriesFilter;
   final LocaleService _locale = LocaleService();
+  final ThemeService _theme = ThemeService();
 
   @override
   void initState() {
@@ -424,30 +426,30 @@ class _WalletScreenState extends State<WalletScreen> {
     final filtered = _getFilteredBonds();
 
     return AnimatedBuilder(
-      animation: _locale,
+      animation: Listenable.merge([_locale, _theme]),
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: const Color(0xFF0B192C),
+          backgroundColor: _theme.scaffoldColor,
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0B192C),
+            backgroundColor: _theme.scaffoldColor,
             elevation: 0,
-            titleSpacing: 52,
+            titleSpacing: 54,
             title: Text(
               _locale.t('my_bonds'),
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(fontWeight: FontWeight.bold, color: _theme.textPrimary),
             ),
             actions: [
-              const LanguageToggleButton(),
               IconButton(
-                icon: const Icon(Icons.add_circle_outline, color: Color(0xFF00FF66)),
+                icon: Icon(Icons.add_circle_outline_rounded, color: _theme.accentColor),
                 tooltip: _locale.t('add_bond_action'),
                 onPressed: _openManualAdd,
               ),
               IconButton(
-                icon: const Icon(Icons.qr_code_scanner, color: Color(0xFFD4AF37)),
+                icon: Icon(Icons.qr_code_scanner_rounded, color: _theme.secondaryAccentColor),
                 tooltip: _locale.t('scan_bonds_action'),
                 onPressed: widget.onOpenScanner,
               ),
+              const SizedBox(width: 4),
             ],
           ),
           body: Column(
@@ -457,27 +459,31 @@ class _WalletScreenState extends State<WalletScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: TextField(
                   controller: _searchController,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: _theme.textPrimary),
                   decoration: InputDecoration(
                     hintText: _locale.t('search_bonds'),
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                    hintStyle: TextStyle(color: _theme.textMuted),
+                    prefixIcon: Icon(Icons.search_rounded, color: _theme.textMuted),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, color: Colors.white54),
+                            icon: Icon(Icons.clear_rounded, color: _theme.textMuted),
                             onPressed: () => _searchController.clear(),
                           )
                         : null,
                     filled: true,
-                    fillColor: const Color(0xFF131D2A),
+                    fillColor: _theme.surfaceColor,
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Colors.white10),
+                      borderSide: BorderSide(color: _theme.borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _theme.borderColor),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFF006A4E)),
+                      borderSide: BorderSide(color: _theme.accentColor, width: 1.4),
                     ),
                   ),
                 ),
@@ -496,22 +502,30 @@ class _WalletScreenState extends State<WalletScreen> {
                           _activeFilter = BondFilter.all;
                         });
                       },
-                      backgroundColor: const Color(0xFF131D2A),
-                      selectedColor: const Color(0xFF006A4E),
-                      checkmarkColor: Colors.white,
+                      backgroundColor: _theme.surfaceColor,
+                      selectedColor: _theme.accentColor,
+                      checkmarkColor: _theme.accentOnColor,
                       side: BorderSide(
                         color: _activeFilter == BondFilter.all
-                            ? const Color(0xFF00FF66).withOpacity(0.5)
-                            : Colors.white12,
+                            ? _theme.accentColor
+                            : _theme.borderColor,
                       ),
                       labelStyle: TextStyle(
-                        color: _activeFilter == BondFilter.all ? Colors.white : Colors.white70,
+                        color: _activeFilter == BondFilter.all
+                            ? _theme.accentOnColor
+                            : _theme.textSecondary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(width: 8),
                     FilterChip(
-                      avatar: const Icon(Icons.emoji_events, size: 16, color: Color(0xFFFFF176)),
+                      avatar: Icon(
+                        Icons.emoji_events_rounded,
+                        size: 16,
+                        color: _activeFilter == BondFilter.winningOnly
+                            ? _theme.accentOnColor
+                            : _theme.secondaryAccentColor,
+                      ),
                       label: Text(_locale.t('filter_winning')),
                       selected: _activeFilter == BondFilter.winningOnly,
                       onSelected: (selected) {
@@ -519,16 +533,18 @@ class _WalletScreenState extends State<WalletScreen> {
                           _activeFilter = selected ? BondFilter.winningOnly : BondFilter.all;
                         });
                       },
-                      backgroundColor: const Color(0xFF131D2A),
-                      selectedColor: const Color(0xFF006A4E),
-                      checkmarkColor: Colors.white,
+                      backgroundColor: _theme.surfaceColor,
+                      selectedColor: _theme.accentColor,
+                      checkmarkColor: _theme.accentOnColor,
                       side: BorderSide(
                         color: _activeFilter == BondFilter.winningOnly
-                            ? const Color(0xFF00FF66).withOpacity(0.5)
-                            : Colors.white12,
+                            ? _theme.accentColor
+                            : _theme.borderColor,
                       ),
                       labelStyle: TextStyle(
-                        color: _activeFilter == BondFilter.winningOnly ? Colors.white : Colors.white70,
+                        color: _activeFilter == BondFilter.winningOnly
+                            ? _theme.accentOnColor
+                            : _theme.textSecondary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -537,14 +553,14 @@ class _WalletScreenState extends State<WalletScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF131D2A),
+                          color: _theme.surfaceColor,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white10),
+                          border: Border.all(color: _theme.borderColor),
                         ),
                         child: Text(
                           '${_locale.formatNumber(filtered.length)}/${_locale.formatNumber(widget.walletService.count)}',
-                          style: const TextStyle(
-                            color: Color(0xFFD4AF37),
+                          style: TextStyle(
+                            color: _theme.accentColor,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -573,13 +589,13 @@ class _WalletScreenState extends State<WalletScreen> {
                           return Container(
                             decoration: BoxDecoration(
                               color: isWinner
-                                  ? const Color(0xFF006A4E).withOpacity(0.2)
-                                  : const Color(0xFF131D2A),
+                                  ? _theme.successColor.withOpacity(0.10)
+                                  : _theme.surfaceColor,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isWinner
-                                    ? const Color(0xFF00FF66).withOpacity(0.8)
-                                    : Colors.white10,
+                                    ? _theme.successColor.withOpacity(0.55)
+                                    : _theme.borderColor,
                               ),
                             ),
                             child: ListTile(
@@ -592,7 +608,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                         height: 36,
                                         decoration: BoxDecoration(
                                           borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.5)),
+                                          border: Border.all(color: _theme.accentColor.withOpacity(0.5)),
                                         ),
                                         child: ClipRRect(
                                           borderRadius: BorderRadius.circular(5),
@@ -622,25 +638,25 @@ class _WalletScreenState extends State<WalletScreen> {
                                     _locale.isBangla
                                         ? DigitNormalizer.toBengaliDigits(bond.displayName)
                                         : bond.displayName,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: _theme.textPrimary,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 15,
-                                      letterSpacing: 1.0,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
                                   if (isWinner) ...[
                                     const SizedBox(width: 8),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF006A4E),
+                                        color: _theme.successColor,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         _locale.isBangla ? 'বিজয়ী' : 'WINNER',
                                         style: const TextStyle(
-                                          color: Color(0xFFFFF176),
+                                          color: Colors.white,
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -654,12 +670,12 @@ class _WalletScreenState extends State<WalletScreen> {
                                     ? '${_locale.isBangla ? "বিজয়ী" : "Won"} ${_locale.formatCurrency(matches.first.prizeAmount)} (${_locale.t("draw_no")}${_locale.formatNumber(matches.first.drawNumber)})'
                                     : (_locale.isBangla ? '১০০ টাকা প্রাইজ বন্ড' : '৳100 Prize Bond'),
                                 style: TextStyle(
-                                  color: isWinner ? const Color(0xFF00FF66) : Colors.white54,
+                                  color: isWinner ? _theme.successColor : _theme.textMuted,
                                   fontSize: 12,
                                 ),
                               ),
                               trailing: IconButton(
-                                icon: const Icon(Icons.chevron_right, color: Colors.white38),
+                                icon: Icon(Icons.chevron_right_rounded, color: _theme.textMuted),
                                 onPressed: () => _showBondDetails(bond, matches),
                               ),
                               onTap: () => _showBondDetails(bond, matches),
@@ -682,17 +698,17 @@ class _WalletScreenState extends State<WalletScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.wallet, size: 64, color: Colors.white24),
+            Icon(Icons.wallet_rounded, size: 64, color: _theme.textMuted.withOpacity(0.5)),
             const SizedBox(height: 16),
             Text(
               _locale.t('empty_wallet_title'),
-              style: const TextStyle(color: Colors.white70, fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(color: _theme.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
               _locale.t('empty_wallet_sub'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white38, fontSize: 13),
+              style: TextStyle(color: _theme.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 24),
             Row(
@@ -700,25 +716,25 @@ class _WalletScreenState extends State<WalletScreen> {
               children: [
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF006A4E),
-                    foregroundColor: Colors.white,
+                    backgroundColor: _theme.accentColor,
+                    foregroundColor: _theme.accentOnColor,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: widget.onOpenScanner,
-                  icon: const Icon(Icons.camera_alt),
+                  icon: const Icon(Icons.camera_alt_rounded),
                   label: Text(_locale.t('scan_bonds_action')),
                 ),
                 const SizedBox(width: 12),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFD4AF37),
-                    side: const BorderSide(color: Color(0xFFD4AF37)),
+                    foregroundColor: _theme.accentColor,
+                    side: BorderSide(color: _theme.accentColor),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _openManualAdd,
-                  icon: const Icon(Icons.add_circle_outline),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
                   label: Text(_locale.t('add_bond_action')),
                 ),
               ],
@@ -732,11 +748,12 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget _buildDefaultAvatar(bool isWinner) {
     return CircleAvatar(
       backgroundColor: isWinner
-          ? const Color(0xFF006A4E)
-          : Colors.white.withOpacity(0.08),
+          ? _theme.successColor.withOpacity(0.18)
+          : _theme.accentSoftColor,
       child: Icon(
-        isWinner ? Icons.emoji_events : Icons.confirmation_number,
-        color: isWinner ? const Color(0xFFFFF176) : const Color(0xFFD4AF37),
+        isWinner ? Icons.emoji_events_rounded : Icons.confirmation_number_rounded,
+        color: isWinner ? _theme.successColor : _theme.accentColor,
+        size: 20,
       ),
     );
   }

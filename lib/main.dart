@@ -157,8 +157,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final shouldExit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF131D2A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: _theme.surfaceColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: _theme.borderColor),
+        ),
         title: Row(
           children: [
             ClipRRect(
@@ -168,15 +171,16 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 width: 32,
                 height: 32,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(Icons.exit_to_app, color: Color(0xFFD4AF37), size: 28),
+                errorBuilder: (_, __, ___) =>
+                    Icon(Icons.exit_to_app, color: _theme.accentColor, size: 28),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 _locale.t('exit_title'),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: _theme.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -186,7 +190,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         ),
         content: Text(
           _locale.t('exit_msg'),
-          style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+          style: TextStyle(color: _theme.textSecondary, fontSize: 14, height: 1.4),
         ),
         actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         actions: [
@@ -194,17 +198,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
               _locale.t('stay'),
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: _theme.textSecondary),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF006A4E),
-              foregroundColor: Colors.white,
+              backgroundColor: _theme.accentColor,
+              foregroundColor: _theme.accentOnColor,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(_locale.t('exit_btn')),
+            child: Text(_locale.t('exit_btn'), style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -282,12 +286,13 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           clipBehavior: Clip.none,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.28),
-                                borderRadius: BorderRadius.circular(10),
+                                color: _theme.surfaceColor,
+                                borderRadius: BorderRadius.circular(11),
+                                border: Border.all(color: _theme.borderColor),
                               ),
-                              child: const Icon(Icons.menu, color: Colors.white, size: 20),
+                              child: Icon(Icons.menu_rounded, color: _theme.textPrimary, size: 20),
                             ),
                             if (hasUpdate)
                               Positioned(
@@ -312,24 +317,26 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             ),
             floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
             floatingActionButton: FloatingActionButton(
-              backgroundColor: const Color(0xFF006A4E),
-              foregroundColor: const Color(0xFFFFF176),
-              elevation: 6,
+              backgroundColor: _theme.accentColor,
+              foregroundColor: _theme.accentOnColor,
+              elevation: _theme.isNeon ? 10 : 5,
               onPressed: _openScanner,
-              child: const Icon(Icons.qr_code_scanner, size: 28),
+              child: const Icon(Icons.qr_code_scanner_rounded, size: 27),
             ),
             bottomNavigationBar: BottomAppBar(
-              color: const Color(0xFF131D2A),
+              color: _theme.surfaceColor,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
               shape: const CircularNotchedRectangle(),
               notchMargin: 8,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildNavTab(icon: Icons.dashboard, label: _locale.t('nav_home'), index: 0),
-                  _buildNavTab(icon: Icons.account_balance_wallet, label: _locale.t('nav_wallet'), index: 1),
+                  _buildNavTab(icon: Icons.dashboard_rounded, label: _locale.t('nav_home'), index: 0),
+                  _buildNavTab(icon: Icons.account_balance_wallet_rounded, label: _locale.t('nav_wallet'), index: 1),
                   const SizedBox(width: 48), // Space for floating scanner button
-                  _buildNavTab(icon: Icons.emoji_events, label: _locale.t('nav_draws'), index: 2),
-                  _buildNavTab(icon: Icons.menu_book, label: _locale.t('nav_guide'), index: 3),
+                  _buildNavTab(icon: Icons.emoji_events_rounded, label: _locale.t('nav_draws'), index: 2),
+                  _buildNavTab(icon: Icons.menu_book_rounded, label: _locale.t('nav_guide'), index: 3),
                 ],
               ),
             ),
@@ -360,15 +367,15 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             Icon(
               icon,
               size: 22,
-              color: isSelected ? const Color(0xFFD4AF37) : Colors.white54,
+              color: isSelected ? _theme.accentColor : _theme.textMuted,
             ),
             const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white38,
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? _theme.textPrimary : _theme.textMuted,
+                fontSize: 10.5,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
             ),
           ],

@@ -4,6 +4,7 @@ import '../../core/matching_engine.dart';
 import '../../models/bond.dart';
 import '../../services/draw_service.dart';
 import '../../services/locale_service.dart';
+import '../../services/theme_service.dart';
 import '../../services/wallet_service.dart';
 import '../wallet/manual_add_modal.dart';
 
@@ -32,6 +33,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   WalletMatchSummary? _summary;
   final LocaleService _locale = LocaleService();
+  final ThemeService _theme = ThemeService();
 
   @override
   void initState() {
@@ -62,8 +64,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF006A4E),
-            content: Text(_locale.t('bond_added_msg')),
+            backgroundColor: _theme.accentColor,
+            content: Text(
+              _locale.t('bond_added_msg'),
+              style: TextStyle(color: _theme.accentOnColor, fontWeight: FontWeight.bold),
+            ),
           ),
         );
       }
@@ -77,7 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF131D2A),
+      backgroundColor: _theme.surfaceColor,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -98,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: _theme.borderColor,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -107,8 +112,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Row(
                     children: [
                       Icon(
-                        winningBonds.isNotEmpty ? Icons.emoji_events : Icons.verified,
-                        color: winningBonds.isNotEmpty ? const Color(0xFFFFF176) : const Color(0xFF00FF66),
+                        winningBonds.isNotEmpty ? Icons.emoji_events_rounded : Icons.verified_rounded,
+                        color: winningBonds.isNotEmpty ? _theme.successColor : _theme.accentColor,
                         size: 28,
                       ),
                       const SizedBox(width: 10),
@@ -117,8 +122,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           winningBonds.isNotEmpty
                               ? _locale.t('modal_winning_title')
                               : _locale.t('modal_no_win_title'),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: _theme.textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -126,13 +131,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0B192C),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white10),
+                      color: _theme.surfaceElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _theme.borderColor),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -141,17 +146,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           _locale.t('total_bonds'),
                           _locale.formatNumber(widget.walletService.count),
                         ),
-                        Container(width: 1, height: 28, color: Colors.white12),
+                        Container(width: 1, height: 28, color: _theme.borderColor),
                         _buildModalStat(
                           _locale.t('winning_bonds'),
                           _locale.formatNumber(winningBonds.length),
-                          valueColor: const Color(0xFF00FF66),
+                          valueColor: _theme.successColor,
                         ),
-                        Container(width: 1, height: 28, color: Colors.white12),
+                        Container(width: 1, height: 28, color: _theme.borderColor),
                         _buildModalStat(
                           _locale.t('total_won'),
                           _locale.formatCurrency(summary?.totalPrizeAmount ?? 0.0),
-                          valueColor: const Color(0xFFFFF176),
+                          valueColor: _theme.accentColor,
                         ),
                       ],
                     ),
@@ -163,18 +168,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.sentiment_satisfied_alt, color: Colors.white30, size: 54),
+                            Icon(Icons.sentiment_satisfied_alt_rounded,
+                                color: _theme.textMuted, size: 54),
                             const SizedBox(height: 12),
                             Text(
                               _locale.t('modal_checked_msg'),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13),
+                              style: TextStyle(color: _theme.textSecondary, fontSize: 13),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               _locale.t('modal_better_luck'),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 13, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: _theme.accentColor,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -195,14 +205,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  const Color(0xFF006A4E).withOpacity(0.35),
-                                  const Color(0xFF131D2A),
-                                ],
-                              ),
+                              color: _theme.successColor.withOpacity(0.10),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFF006A4E)),
+                              border: Border.all(color: _theme.successColor.withOpacity(0.45)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,10 +215,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 Row(
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF006A4E),
-                                        borderRadius: BorderRadius.circular(6),
+                                        color: _theme.successColor,
+                                        borderRadius: BorderRadius.circular(7),
                                       ),
                                       child: Text(
                                         _locale.isBangla
@@ -230,8 +235,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     const Spacer(),
                                     Text(
                                       _locale.formatCurrency(firstMatch.prizeAmount),
-                                      style: const TextStyle(
-                                        color: Color(0xFFFFF176),
+                                      style: TextStyle(
+                                        color: _theme.accentColor,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
@@ -241,11 +246,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   '${_locale.isBangla ? firstMatch.tierNameBn : firstMatch.tierName} • ${_locale.t('draw_no')}${_locale.formatNumber(firstMatch.drawNumber)}',
-                                  style: const TextStyle(color: Color(0xFF00FF66), fontSize: 12, fontWeight: FontWeight.w600),
+                                  style: TextStyle(
+                                    color: _theme.successColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 Text(
                                   '${_locale.t('net_receivable')}: ${_locale.formatCurrency(firstMatch.netPrizeAmount)} (${_locale.t('tax_20')})',
-                                  style: const TextStyle(color: Colors.white60, fontSize: 11),
+                                  style: TextStyle(color: _theme.textSecondary, fontSize: 11),
                                 ),
                               ],
                             ),
@@ -259,12 +268,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF006A4E),
+                        backgroundColor: _theme.accentColor,
+                        foregroundColor: _theme.accentOnColor,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       onPressed: () => Navigator.pop(ctx),
-                      child: Text(_locale.t('close'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        _locale.t('close'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ],
@@ -276,13 +289,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildModalStat(String label, String value, {Color valueColor = Colors.white}) {
+  Widget _buildModalStat(String label, String value, {Color? valueColor}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: 15)),
+        Text(
+          value,
+          style: TextStyle(
+            color: valueColor ?? _theme.textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        Text(label, style: TextStyle(color: _theme.textMuted, fontSize: 10.5)),
       ],
     );
   }
@@ -296,15 +316,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final Color bgColor;
     final IconData icon;
     if (!res.success) {
-      bgColor = Colors.amber.shade900;
-      icon = Icons.cloud_off;
+      bgColor = _theme.warningColor;
+      icon = Icons.cloud_off_rounded;
     } else if (res.newDrawsFound) {
-      bgColor = const Color(0xFF006A4E);
-      icon = Icons.celebration;
+      bgColor = _theme.successColor;
+      icon = Icons.celebration_rounded;
     } else {
-      bgColor = const Color(0xFF1E3E62);
-      icon = Icons.info_outline;
+      bgColor = _theme.surfaceElevated;
+      icon = Icons.info_outline_rounded;
     }
+
+    final fg = (!res.success || res.newDrawsFound) ? Colors.white : _theme.textPrimary;
 
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -313,12 +335,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         duration: const Duration(seconds: 4),
         content: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 20),
+            Icon(icon, color: fg, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 res.localizedMessage(_locale.isBangla),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                style: TextStyle(color: fg, fontWeight: FontWeight.w500),
               ),
             ),
           ],
@@ -333,7 +355,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final totalInvestment = widget.walletService.totalPortfolioValue;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_locale, widget.drawService]),
+      animation: Listenable.merge([_locale, _theme, widget.drawService]),
       builder: (context, _) {
         final summary = widget.matchingEngine.checkAllBonds(widget.walletService.bonds);
         final winningAmount = summary.totalPrizeAmount;
@@ -341,27 +363,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final latestDraw = widget.drawService.latestDraw;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B192C),
+          backgroundColor: _theme.scaffoldColor,
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0B192C),
+            backgroundColor: _theme.scaffoldColor,
             elevation: 0,
-            titleSpacing: 52,
+            titleSpacing: 54,
             title: Row(
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.asset(
                     'assets/images/app_logo.png',
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF006A4E),
+                        color: _theme.accentSoftColor,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.stars, color: Color(0xFFD4AF37), size: 20),
+                      child: Icon(Icons.stars_rounded, color: _theme.accentColor, size: 18),
                     ),
                   ),
                 ),
@@ -370,9 +392,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Text(
                     _locale.t('app_name'),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: _theme.textPrimary,
                       fontSize: 17,
                     ),
                   ),
@@ -380,88 +402,81 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
             actions: [
-              const LanguageToggleButton(),
               IconButton(
                 icon: widget.drawService.isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF66)),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _theme.accentColor,
+                        ),
                       )
-                    : const Icon(Icons.sync, color: Color(0xFF00FF66)),
+                    : Icon(Icons.sync_rounded, color: _theme.accentColor),
                 tooltip: _locale.isBangla ? 'নতুন ড্র সিঙ্ক করুন' : 'Sync New Draws',
                 onPressed: widget.drawService.isLoading ? null : _syncAndRecalculate,
               ),
+              const SizedBox(width: 6),
             ],
           ),
           body: RefreshIndicator(
+            color: _theme.accentColor,
+            backgroundColor: _theme.surfaceColor,
             onRefresh: _syncAndRecalculate,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               children: [
-                // 1. Hero Portfolio & Winning Card
+                // 1. Modern Fintech Hero Portfolio Card
                 _buildHeroCard(
                   totalInvestment: totalInvestment,
                   bondsCount: bondsCount,
                   winningAmount: winningAmount,
                   winningCount: winningCount,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-                // 2. Check All Results Action Button
-                Container(
+                // 2. Primary CTA Button
+                SizedBox(
                   width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFD4AF37), Color(0xFFAA820A)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFD4AF37).withOpacity(0.25),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      backgroundColor: _theme.accentColor,
+                      foregroundColor: _theme.accentOnColor,
+                      elevation: _theme.isNeon ? 8 : 0,
+                      shadowColor: _theme.accentColor.withOpacity(0.45),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: _showAllResultsModal,
-                    icon: const Icon(Icons.verified, color: Color(0xFF0B192C), size: 22),
+                    icon: const Icon(Icons.verified_rounded, size: 20),
                     label: Text(
                       _locale.t('check_all_bonds'),
                       style: const TextStyle(
-                        color: Color(0xFF0B192C),
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
 
-                // 3. Quick Actions Grid (Clean, Range-free)
+                // 3. Quick Actions
                 Text(
                   _locale.t('quick_actions'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
+                  style: TextStyle(
+                    color: _theme.textPrimary,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 10),
                 _buildQuickActionsGrid(),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
 
-                // 4. Latest Official Draw Status
+                // 4. Latest Official Draw Card
                 if (latestDraw != null) ...[
                   _buildLatestDrawCard(latestDraw),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                 ],
 
                 // 5. Recent Bonds Header & List
@@ -469,9 +484,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     Text(
                       _locale.t('recent_bonds'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
+                      style: TextStyle(
+                        color: _theme.textPrimary,
+                        fontSize: 15.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -480,12 +495,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onPressed: widget.onOpenWallet,
                       child: Text(
                         _locale.t('see_all'),
-                        style: const TextStyle(color: Color(0xFFD4AF37)),
+                        style: TextStyle(
+                          color: _theme.accentColor,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _buildRecentBondsList(),
               ],
             ),
@@ -503,20 +521,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF006A4E), Color(0xFF0E4C3A), Color(0xFF133E33)],
+        gradient: LinearGradient(
+          colors: _theme.heroGradient,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _theme.heroBorderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF006A4E).withOpacity(0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: _theme.isLight
+                ? _theme.accentColor.withOpacity(0.18)
+                : _theme.accentColor.withOpacity(_theme.isNeon ? 0.18 : 0.09),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
         ],
-        border: Border.all(color: const Color(0xFF006A4E).withOpacity(0.6)),
       ),
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -529,30 +549,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   Text(
                     _locale.t('total_investment'),
-                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    style: TextStyle(
+                      color: _theme.heroSubTextColor,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     _locale.formatCurrency(totalInvestment.toDouble()),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
+                    style: TextStyle(
+                      color: _theme.heroTextColor,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
                     ),
                   ),
                 ],
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  color: Colors.black26,
+                  color: Colors.white.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: Colors.white.withOpacity(0.18)),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.confirmation_number, color: Color(0xFFFFF176), size: 16),
+                    Icon(Icons.confirmation_number_rounded, color: _theme.accentColor, size: 15),
                     const SizedBox(width: 6),
                     Text(
                       '${_locale.formatNumber(bondsCount)} ${_locale.isBangla ? 'টি বন্ড' : 'Bonds'}',
@@ -567,19 +593,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          const Divider(color: Colors.white24, height: 24),
+          const SizedBox(height: 18),
+          Container(height: 1, color: Colors.white.withOpacity(0.12)),
+          const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildMiniMetric(
                 label: _locale.t('winning_bonds'),
                 value: _locale.formatNumber(winningCount),
-                color: winningCount > 0 ? const Color(0xFF00FF66) : Colors.white70,
+                color: winningCount > 0 ? _theme.successColor : Colors.white,
               ),
               _buildMiniMetric(
                 label: _locale.t('total_won'),
                 value: _locale.formatCurrency(winningAmount),
-                color: const Color(0xFFFFF176),
+                color: _theme.isLight ? Colors.white : _theme.accentColor,
+                alignEnd: true,
               ),
             ],
           ),
@@ -592,15 +621,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required String label,
     required String value,
     required Color color,
+    bool alignEnd = false,
   }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(color: _theme.heroSubTextColor, fontSize: 11.5),
+        ),
+        const SizedBox(height: 3),
         Text(
           value,
-          style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -611,20 +644,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         Expanded(
           child: _buildActionTile(
-            icon: Icons.camera_alt,
+            icon: Icons.camera_alt_rounded,
             title: _locale.t('scan_bonds_action'),
             subtitle: _locale.t('scan_bonds_sub'),
-            color: const Color(0xFF006A4E),
+            iconColor: _theme.accentColor,
             onTap: widget.onOpenScanner,
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: _buildActionTile(
-            icon: Icons.add_circle_outline,
+            icon: Icons.add_circle_outline_rounded,
             title: _locale.t('add_bond_action'),
             subtitle: _locale.t('add_bond_sub'),
-            color: const Color(0xFF1E3E62),
+            iconColor: _theme.secondaryAccentColor,
             onTap: _openManualAdd,
           ),
         ),
@@ -634,7 +667,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: Icons.emoji_events_outlined,
             title: _locale.t('draw_results_action'),
             subtitle: _locale.t('draw_results_sub'),
-            color: const Color(0xFF4A3E1A),
+            iconColor: _theme.successColor,
             onTap: widget.onOpenDraws,
           ),
         ),
@@ -646,28 +679,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required IconData icon,
     required String title,
     required String subtitle,
-    required Color color,
+    required Color iconColor,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.35),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withOpacity(0.8)),
+          color: _theme.surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _theme.borderColor),
         ),
         child: Column(
           children: [
-            Icon(icon, color: Colors.white, size: 24),
-            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(_theme.isLight ? 0.12 : 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 22),
+            ),
+            const SizedBox(height: 10),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _theme.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
@@ -678,7 +720,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white54, fontSize: 10),
+              style: TextStyle(color: _theme.textMuted, fontSize: 10),
             ),
           ],
         ),
@@ -687,49 +729,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildLatestDrawCard(dynamic draw) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF131D2A),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white12),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF006A4E),
-              borderRadius: BorderRadius.circular(10),
+    return InkWell(
+      onTap: widget.onOpenDraws,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: _theme.surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _theme.borderColor),
+        ),
+        padding: const EdgeInsets.all(15),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: _theme.accentSoftColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.campaign_rounded, color: _theme.accentColor, size: 24),
             ),
-            child: const Icon(Icons.campaign, color: Color(0xFFD4AF37), size: 24),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${_locale.t('latest_draw')}: ${_locale.t('draw_no')}${_locale.formatNumber(draw.drawNumber)}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_locale.t('latest_draw')}: ${_locale.t('draw_no')}${_locale.formatNumber(draw.drawNumber)}',
+                    style: TextStyle(
+                      color: _theme.textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${_locale.t('draw_date')}: ${draw.drawDate.toIso8601String().substring(0, 10)} • ${_locale.isBangla ? "১ম পুরস্কার ৬ লাখ" : "1st Prize 6L"} • ${_locale.formatNumber(widget.drawService.draws.length)}${_locale.isBangla ? "টি ড্র সক্রিয়" : " active"}',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(
+                    '${_locale.t('draw_date')}: ${draw.drawDate.toIso8601String().substring(0, 10)} • ${_locale.isBangla ? "১ম পুরস্কার ৬ লাখ" : "1st Prize 6L"} • ${_locale.formatNumber(widget.drawService.draws.length)}${_locale.isBangla ? "টি ড্র সক্রিয়" : " active"}',
+                    style: TextStyle(color: _theme.textSecondary, fontSize: 11.5),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.arrow_forward_ios, color: Colors.white38, size: 16),
-            onPressed: widget.onOpenDraws,
-          ),
-        ],
+            Icon(Icons.chevron_right_rounded, color: _theme.textMuted, size: 22),
+          ],
+        ),
       ),
     );
   }
@@ -739,17 +782,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (recent.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: const Color(0xFF131D2A),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white10),
+          color: _theme.surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _theme.borderColor),
         ),
         child: Center(
           child: Text(
             '${_locale.t('no_bonds_dash')}\n${_locale.t('no_bonds_dash_sub')}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white38, fontSize: 12, height: 1.4),
+            style: TextStyle(color: _theme.textMuted, fontSize: 12.5, height: 1.5),
           ),
         ),
       );
@@ -760,29 +803,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final matches = widget.matchingEngine.checkBond(bond);
         final isWinner = matches.isNotEmpty;
 
-        return Card(
-          color: isWinner
-              ? const Color(0xFF006A4E).withOpacity(0.25)
-              : const Color(0xFF131D2A),
+        return Container(
           margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: isWinner ? const Color(0xFF00FF66) : Colors.white10,
+          decoration: BoxDecoration(
+            color: isWinner ? _theme.successColor.withOpacity(0.10) : _theme.surfaceColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isWinner ? _theme.successColor.withOpacity(0.55) : _theme.borderColor,
             ),
           ),
           child: ListTile(
             dense: true,
-            leading: Icon(
-              isWinner ? Icons.emoji_events : Icons.confirmation_number,
-              color: isWinner ? const Color(0xFFFFF176) : const Color(0xFFD4AF37),
+            leading: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isWinner
+                    ? _theme.successColor.withOpacity(0.18)
+                    : _theme.accentSoftColor,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                isWinner ? Icons.emoji_events_rounded : Icons.confirmation_number_rounded,
+                color: isWinner ? _theme.successColor : _theme.accentColor,
+                size: 19,
+              ),
             ),
             title: Text(
               _locale.isBangla ? DigitNormalizer.toBengaliDigits(bond.displayName) : bond.displayName,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: _theme.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
+                letterSpacing: 0.5,
               ),
             ),
             subtitle: Text(
@@ -790,8 +842,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ? '${_locale.isBangla ? "বিজয়ী" : "Won"} ${_locale.formatCurrency(matches.first.prizeAmount)} • ${_locale.t("draw_no")}${_locale.formatNumber(matches.first.drawNumber)}'
                   : (_locale.isBangla ? '১০০ টাকা প্রাইজ বন্ড' : '৳100 Prize Bond'),
               style: TextStyle(
-                color: isWinner ? const Color(0xFF00FF66) : Colors.white54,
-                fontSize: 11,
+                color: isWinner ? _theme.successColor : _theme.textMuted,
+                fontSize: 11.5,
               ),
             ),
           ),

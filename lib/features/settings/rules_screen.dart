@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../services/locale_service.dart';
+import '../../services/theme_service.dart';
 import '../../services/update_service.dart';
 import '../../widgets/developer_about_dialog.dart';
 
 /// Screen explaining Bangladesh Bank Prize Bond rules, draw schedule,
-/// taxation, app updates, and developer info with bilingual Bangla/English support.
+/// taxation, app updates, and developer info with full 3-theme & bilingual support.
 class RulesScreen extends StatefulWidget {
   const RulesScreen({super.key});
 
@@ -14,6 +15,7 @@ class RulesScreen extends StatefulWidget {
 
 class _RulesScreenState extends State<RulesScreen> {
   bool _isCheckingUpdate = false;
+  final ThemeService _theme = ThemeService();
 
   Future<void> _handleCheckUpdate() async {
     if (_isCheckingUpdate) return;
@@ -29,22 +31,24 @@ class _RulesScreenState extends State<RulesScreen> {
     } else if (info != null && !info.hasUpdate) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF006A4E),
+          backgroundColor: _theme.successColor,
           content: Text(
             locale.isBangla
                 ? 'আপনি সর্বশেষ ভার্সন (v${UpdateService.currentVersion}) ব্যবহার করছেন!'
                 : 'You are already on the latest version (v${UpdateService.currentVersion})!',
+            style: const TextStyle(color: Colors.white),
           ),
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.amber.shade900,
+          backgroundColor: _theme.warningColor,
           content: Text(
             locale.isBangla
                 ? 'এই মুহূর্তে আপডেট চেক করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।'
                 : 'Could not check for updates right now. Please check your internet connection.',
+            style: const TextStyle(color: Colors.white),
           ),
         ),
       );
@@ -56,27 +60,26 @@ class _RulesScreenState extends State<RulesScreen> {
     final locale = LocaleService();
 
     return AnimatedBuilder(
-      animation: locale,
+      animation: Listenable.merge([locale, _theme]),
       builder: (context, _) {
         final isBn = locale.isBangla;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B192C),
+          backgroundColor: _theme.scaffoldColor,
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0B192C),
+            backgroundColor: _theme.scaffoldColor,
             elevation: 0,
-            titleSpacing: 52,
+            titleSpacing: 54,
             title: Text(
               locale.t('guide_title'),
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(fontWeight: FontWeight.bold, color: _theme.textPrimary),
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.info_outline, color: Color(0xFFD4AF37)),
+                icon: Icon(Icons.info_outline_rounded, color: _theme.accentColor),
                 tooltip: isBn ? 'ডেভেলপার ও তথ্য' : 'Developer & About',
                 onPressed: () => DeveloperAboutDialog.show(context),
               ),
-              const LanguageToggleButton(),
               const SizedBox(width: 4),
             ],
           ),
@@ -86,13 +89,13 @@ class _RulesScreenState extends State<RulesScreen> {
               // App Brand Header Card
               Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF006A4E), Color(0xFF131D2A)],
+                  gradient: LinearGradient(
+                    colors: _theme.heroGradient,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF006A4E)),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _theme.heroBorderColor),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -101,11 +104,11 @@ class _RulesScreenState extends State<RulesScreen> {
                       borderRadius: BorderRadius.circular(12),
                       child: Image.asset(
                         'assets/images/app_logo.png',
-                        width: 56,
-                        height: 56,
+                        width: 54,
+                        height: 54,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.stars, color: Color(0xFFD4AF37), size: 48),
+                            Icon(Icons.stars_rounded, color: _theme.accentColor, size: 46),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -115,8 +118,8 @@ class _RulesScreenState extends State<RulesScreen> {
                         children: [
                           Text(
                             locale.t('app_name'),
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: _theme.heroTextColor,
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
                             ),
@@ -124,8 +127,8 @@ class _RulesScreenState extends State<RulesScreen> {
                           const SizedBox(height: 4),
                           Text(
                             locale.t('guide_bb_title'),
-                            style: const TextStyle(
-                              color: Color(0xFFFFF176),
+                            style: TextStyle(
+                              color: _theme.heroSubTextColor,
                               fontSize: 12,
                             ),
                           ),
@@ -137,7 +140,7 @@ class _RulesScreenState extends State<RulesScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Quick Actions: Check for Update & Developer/Buy Me a Coffee
+              // Quick Actions: Check Update & Developer/Buy Me a Coffee
               Row(
                 children: [
                   Expanded(
@@ -147,28 +150,29 @@ class _RulesScreenState extends State<RulesScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF131D2A),
+                          color: _theme.surfaceColor,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFF006A4E).withOpacity(0.7)),
+                          border: Border.all(color: _theme.borderColor),
                         ),
                         child: Row(
                           children: [
                             _isCheckingUpdate
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 20,
                                     height: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Color(0xFF00FF66),
+                                      color: _theme.accentColor,
                                     ),
                                   )
-                                : const Icon(Icons.system_update, color: Color(0xFF00FF66), size: 22),
+                                : Icon(Icons.system_update_rounded,
+                                    color: _theme.accentColor, size: 22),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 isBn ? 'আপডেট চেক' : 'Check Update',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: _theme.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),
@@ -187,9 +191,9 @@ class _RulesScreenState extends State<RulesScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE2136E).withOpacity(0.14),
+                          color: const Color(0xFFE2136E).withOpacity(_theme.isLight ? 0.10 : 0.14),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2136E).withOpacity(0.5)),
+                          border: Border.all(color: const Color(0xFFE2136E).withOpacity(0.45)),
                         ),
                         child: Row(
                           children: [
@@ -200,8 +204,8 @@ class _RulesScreenState extends State<RulesScreen> {
                                 isBn ? 'ডেভেলপার / কফি' : 'Developer & Coffee',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: _theme.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12.5,
                                 ),
@@ -217,35 +221,35 @@ class _RulesScreenState extends State<RulesScreen> {
               const SizedBox(height: 16),
 
               _buildInfoCard(
-                icon: Icons.info_outline,
+                icon: Icons.info_outline_rounded,
                 title: locale.t('rule_1_title'),
                 description: locale.t('rule_1_desc'),
               ),
               const SizedBox(height: 12),
               _buildInfoCard(
-                icon: Icons.calendar_today,
+                icon: Icons.calendar_today_rounded,
                 title: locale.t('rule_2_title'),
                 description: locale.t('rule_2_desc'),
               ),
               const SizedBox(height: 12),
               _buildInfoCard(
-                icon: Icons.timer,
+                icon: Icons.timer_rounded,
                 title: locale.t('rule_3_title'),
                 description: locale.t('rule_3_desc'),
               ),
               const SizedBox(height: 12),
               _buildInfoCard(
-                icon: Icons.receipt_long,
+                icon: Icons.receipt_long_rounded,
                 title: locale.t('rule_4_title'),
                 description: locale.t('rule_4_desc'),
               ),
               const SizedBox(height: 12),
               _buildInfoCard(
-                icon: Icons.category,
+                icon: Icons.category_rounded,
                 title: locale.t('rule_5_title'),
                 description: locale.t('rule_5_desc'),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
               Center(
                 child: InkWell(
@@ -253,10 +257,10 @@ class _RulesScreenState extends State<RulesScreen> {
                   borderRadius: BorderRadius.circular(14),
                   child: Column(
                     children: [
-                      const Text(
+                      Text(
                         'M. Tasnimul Hoque • BanditXLive',
                         style: TextStyle(
-                          color: Colors.white60,
+                          color: _theme.textSecondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -265,14 +269,14 @@ class _RulesScreenState extends State<RulesScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.06),
+                          color: _theme.surfaceColor,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white12),
+                          border: Border.all(color: _theme.borderColor),
                         ),
-                        child: const Text(
-                          'v${UpdateService.currentVersion} (Build 13)',
+                        child: Text(
+                          'v${UpdateService.currentVersion} (Build 14)',
                           style: TextStyle(
-                            color: Color(0xFFD4AF37),
+                            color: _theme.accentColor,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
@@ -298,9 +302,9 @@ class _RulesScreenState extends State<RulesScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF131D2A),
+        color: _theme.surfaceColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: _theme.borderColor),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -308,15 +312,22 @@ class _RulesScreenState extends State<RulesScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, color: const Color(0xFFD4AF37), size: 20),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: _theme.accentSoftColor,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, color: _theme.accentColor, size: 18),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: _theme.textPrimary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontSize: 14.5,
                   ),
                 ),
               ),
@@ -325,7 +336,7 @@ class _RulesScreenState extends State<RulesScreen> {
           const SizedBox(height: 10),
           Text(
             description,
-            style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+            style: TextStyle(color: _theme.textSecondary, fontSize: 13, height: 1.55),
           ),
         ],
       ),

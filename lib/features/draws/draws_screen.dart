@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/digit_normalizer.dart';
-import '../../models/draw.dart';
 import '../../services/draw_service.dart';
 import '../../services/locale_service.dart';
+import '../../services/theme_service.dart';
 
 class DrawsScreen extends StatefulWidget {
   final DrawService drawService;
@@ -19,6 +19,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String? _searchResultFeedback;
   final LocaleService _locale = LocaleService();
+  final ThemeService _theme = ThemeService();
 
   @override
   void dispose() {
@@ -63,14 +64,14 @@ class _DrawsScreenState extends State<DrawsScreen> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF131D2A),
+        backgroundColor: _theme.surfaceElevated,
         duration: const Duration(seconds: 2),
         content: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF66)),
+              child: CircularProgressIndicator(strokeWidth: 2, color: _theme.accentColor),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -78,6 +79,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                 _locale.isBangla
                     ? 'নতুন প্রাইজ বন্ডের উইনিং লিস্ট যাচাই করা হচ্ছে...'
                     : 'Checking for new prize bond winning lists...',
+                style: TextStyle(color: _theme.textPrimary),
               ),
             ),
           ],
@@ -89,22 +91,23 @@ class _DrawsScreenState extends State<DrawsScreen> {
     if (mounted) {
       setState(() {
         if (res.newDrawsFound) {
-          _selectedDrawIndex = 0; // Jump to the newly added latest draw
+          _selectedDrawIndex = 0;
         }
       });
 
       final Color bgColor;
       final IconData icon;
       if (!res.success) {
-        bgColor = Colors.amber.shade900;
-        icon = Icons.cloud_off;
+        bgColor = _theme.warningColor;
+        icon = Icons.cloud_off_rounded;
       } else if (res.newDrawsFound) {
-        bgColor = const Color(0xFF006A4E);
-        icon = Icons.celebration;
+        bgColor = _theme.successColor;
+        icon = Icons.celebration_rounded;
       } else {
-        bgColor = const Color(0xFF1E3E62);
-        icon = Icons.info_outline;
+        bgColor = _theme.surfaceElevated;
+        icon = Icons.info_outline_rounded;
       }
+      final fg = (!res.success || res.newDrawsFound) ? Colors.white : _theme.textPrimary;
 
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
@@ -113,12 +116,12 @@ class _DrawsScreenState extends State<DrawsScreen> {
           duration: const Duration(seconds: 4),
           content: Row(
             children: [
-              Icon(icon, color: Colors.white, size: 20),
+              Icon(icon, color: fg, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   res.localizedMessage(_locale.isBangla),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: fg, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -134,15 +137,18 @@ class _DrawsScreenState extends State<DrawsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF131D2A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: _theme.surfaceColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: _theme.borderColor),
+        ),
         title: Row(
           children: [
-            const Icon(Icons.settings_suggest, color: Color(0xFFD4AF37)),
+            Icon(Icons.settings_suggest_rounded, color: _theme.accentColor),
             const SizedBox(width: 8),
             Text(
               _locale.isBangla ? 'ড্র সিঙ্ক সেটিংস' : 'Draw Sync Endpoint',
-              style: const TextStyle(color: Colors.white, fontSize: 18),
+              style: TextStyle(color: _theme.textPrimary, fontSize: 18),
             ),
           ],
         ),
@@ -154,19 +160,19 @@ class _DrawsScreenState extends State<DrawsScreen> {
               _locale.isBangla
                   ? 'বাংলাদেশ ব্যাংকের সর্বশেষ ড্র ফলাফল স্বয়ংক্রিয়ভাবে পেতে রিমোট JSON লিঙ্ক:'
                   : 'Configure the remote JSON endpoint used to fetch official Bangladesh Bank draw updates:',
-              style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+              style: TextStyle(color: _theme.textSecondary, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: urlController,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: TextStyle(color: _theme.textPrimary, fontSize: 13),
               decoration: InputDecoration(
                 labelText: 'Remote JSON URL',
-                labelStyle: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12),
+                labelStyle: TextStyle(color: _theme.accentColor, fontSize: 12),
                 hintText: 'https://...',
-                hintStyle: const TextStyle(color: Colors.white30),
+                hintStyle: TextStyle(color: _theme.textMuted),
                 filled: true,
-                fillColor: Colors.black26,
+                fillColor: _theme.surfaceElevated,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
@@ -181,12 +187,15 @@ class _DrawsScreenState extends State<DrawsScreen> {
                 _syncDraws(forceRefresh: true);
               }
             },
-            child: Text(_locale.isBangla ? 'ডিফল্ট রিসেট' : 'Reset Default', style: const TextStyle(color: Colors.white60)),
+            child: Text(
+              _locale.isBangla ? 'ডিফল্ট রিসেট' : 'Reset Default',
+              style: TextStyle(color: _theme.textSecondary),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF006A4E),
-              foregroundColor: Colors.white,
+              backgroundColor: _theme.accentColor,
+              foregroundColor: _theme.accentOnColor,
             ),
             onPressed: () async {
               final newUrl = urlController.text.trim();
@@ -208,7 +217,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([_locale, widget.drawService]),
+      animation: Listenable.merge([_locale, _theme, widget.drawService]),
       builder: (context, _) {
         final currentDraws = widget.drawService.draws;
         final currentActive =
@@ -223,33 +232,36 @@ class _DrawsScreenState extends State<DrawsScreen> {
             : (_locale.isBangla ? 'অফলাইন ডেটাবেস' : 'Offline Database');
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B192C),
+          backgroundColor: _theme.scaffoldColor,
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0B192C),
+            backgroundColor: _theme.scaffoldColor,
             elevation: 0,
-            titleSpacing: 52,
+            titleSpacing: 54,
             title: Text(
               _locale.t('draws_title'),
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(fontWeight: FontWeight.bold, color: _theme.textPrimary),
             ),
             actions: [
-              const LanguageToggleButton(),
               IconButton(
-                icon: const Icon(Icons.tune, color: Colors.white70),
+                icon: Icon(Icons.tune_rounded, color: _theme.textSecondary),
                 tooltip: _locale.isBangla ? 'সিঙ্ক সেটিংস' : 'Endpoint Settings',
                 onPressed: _openSyncSettingsDialog,
               ),
               IconButton(
                 icon: widget.drawService.isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF66)),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _theme.accentColor,
+                        ),
                       )
-                    : const Icon(Icons.sync, color: Color(0xFF00FF66)),
+                    : Icon(Icons.sync_rounded, color: _theme.accentColor),
                 tooltip: _locale.isBangla ? 'নতুন ড্র সিঙ্ক করুন' : 'Sync New Draws',
                 onPressed: widget.drawService.isLoading ? null : () => _syncDraws(),
               ),
+              const SizedBox(width: 4),
             ],
           ),
           body: currentDraws.isEmpty
@@ -259,16 +271,16 @@ class _DrawsScreenState extends State<DrawsScreen> {
                     children: [
                       Text(
                         _locale.isBangla ? 'কোনো ড্র তথ্য পাওয়া যায়নি।' : 'No official draws loaded.',
-                        style: const TextStyle(color: Colors.white60),
+                        style: TextStyle(color: _theme.textSecondary),
                       ),
                       const SizedBox(height: 12),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF006A4E),
-                          foregroundColor: Colors.white,
+                          backgroundColor: _theme.accentColor,
+                          foregroundColor: _theme.accentOnColor,
                         ),
                         onPressed: () => _syncDraws(),
-                        icon: const Icon(Icons.sync, size: 18),
+                        icon: const Icon(Icons.sync_rounded, size: 18),
                         label: Text(_locale.t('sync_now')),
                       ),
                     ],
@@ -276,26 +288,26 @@ class _DrawsScreenState extends State<DrawsScreen> {
                 )
               : Column(
                   children: [
-                    // Sync Status Banner with one-tap Sync button
+                    // Sync Status Banner
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF131D2A),
-                          borderRadius: BorderRadius.circular(12),
+                          color: _theme.surfaceColor,
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isOffline
-                                ? Colors.amber.withOpacity(0.4)
-                                : const Color(0xFF006A4E).withOpacity(0.6),
+                                ? _theme.warningColor.withOpacity(0.45)
+                                : _theme.borderColor,
                           ),
                         ),
                         child: Row(
                           children: [
                             Icon(
-                              isOffline ? Icons.cloud_off : Icons.cloud_done,
-                              color: isOffline ? Colors.amber.shade400 : const Color(0xFF00FF66),
-                              size: 18,
+                              isOffline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+                              color: isOffline ? _theme.warningColor : _theme.successColor,
+                              size: 20,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -304,15 +316,15 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 children: [
                                   Text(
                                     '${_locale.t('latest_draw')}: ${_locale.t('draw_no')}${_locale.formatNumber(currentDraws.first.drawNumber)}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: _theme.textPrimary,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 12.5,
+                                      fontSize: 13,
                                     ),
                                   ),
                                   Text(
                                     '${_locale.t('last_checked')}: $syncedText',
-                                    style: const TextStyle(color: Colors.white54, fontSize: 10.5),
+                                    style: TextStyle(color: _theme.textMuted, fontSize: 11),
                                   ),
                                 ],
                               ),
@@ -320,21 +332,24 @@ class _DrawsScreenState extends State<DrawsScreen> {
                             const SizedBox(width: 8),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF006A4E),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                backgroundColor: _theme.accentColor,
+                                foregroundColor: _theme.accentOnColor,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                               ),
                               onPressed: widget.drawService.isLoading ? null : () => _syncDraws(),
                               icon: widget.drawService.isLoading
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 13,
                                       height: 13,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: _theme.accentOnColor,
+                                      ),
                                     )
-                                  : const Icon(Icons.sync, size: 15),
+                                  : const Icon(Icons.sync_rounded, size: 15),
                               label: Text(
                                 _locale.t('sync_now'),
                                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -353,18 +368,18 @@ class _DrawsScreenState extends State<DrawsScreen> {
                           Expanded(
                             child: TextField(
                               controller: _searchController,
-                              style: const TextStyle(color: Colors.white),
+                              style: TextStyle(color: _theme.textPrimary),
                               keyboardType: TextInputType.number,
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
                                 hintText: _locale.isBangla
                                     ? '৭-সংখ্যার নম্বর লিখে ফলাফল খুঁজুন...'
                                     : 'Search 7-digit number in active draws...',
-                                hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
-                                prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                                hintStyle: TextStyle(color: _theme.textMuted, fontSize: 13),
+                                prefixIcon: Icon(Icons.search_rounded, color: _theme.textMuted),
                                 suffixIcon: _searchController.text.isNotEmpty
                                     ? IconButton(
-                                        icon: const Icon(Icons.clear, color: Colors.white54),
+                                        icon: Icon(Icons.clear_rounded, color: _theme.textMuted),
                                         onPressed: () {
                                           _searchController.clear();
                                           setState(() => _searchResultFeedback = null);
@@ -372,15 +387,19 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                       )
                                     : null,
                                 filled: true,
-                                fillColor: const Color(0xFF131D2A),
+                                fillColor: _theme.surfaceColor,
                                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  borderSide: const BorderSide(color: Colors.white10),
+                                  borderSide: BorderSide(color: _theme.borderColor),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(color: _theme.borderColor),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  borderSide: const BorderSide(color: Color(0xFF006A4E)),
+                                  borderSide: BorderSide(color: _theme.accentColor, width: 1.4),
                                 ),
                               ),
                               onSubmitted: (_) => _searchWinningNumber(),
@@ -389,13 +408,16 @@ class _DrawsScreenState extends State<DrawsScreen> {
                           const SizedBox(width: 8),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF006A4E),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              backgroundColor: _theme.accentColor,
+                              foregroundColor: _theme.accentOnColor,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             onPressed: _searchWinningNumber,
-                            child: Text(_locale.isBangla ? 'যাচাই' : 'Check'),
+                            child: Text(
+                              _locale.isBangla ? 'যাচাই' : 'Check',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ],
                       ),
@@ -408,21 +430,19 @@ class _DrawsScreenState extends State<DrawsScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: _searchResultFeedback!.contains('🎉')
-                              ? const Color(0xFF006A4E).withOpacity(0.3)
-                              : Colors.red.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(10),
+                              ? _theme.successColor.withOpacity(0.14)
+                              : _theme.dangerColor.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _searchResultFeedback!.contains('🎉')
-                                ? const Color(0xFF00FF66)
-                                : Colors.red.shade400,
+                                ? _theme.successColor
+                                : _theme.dangerColor,
                           ),
                         ),
                         child: Text(
                           _searchResultFeedback!,
                           style: TextStyle(
-                            color: _searchResultFeedback!.contains('🎉')
-                                ? Colors.white
-                                : Colors.red.shade200,
+                            color: _theme.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -446,13 +466,17 @@ class _DrawsScreenState extends State<DrawsScreen> {
                               label: Text(
                                 '${_locale.t('draw_no')}${_locale.formatNumber(d.drawNumber)}',
                                 style: TextStyle(
-                                  color: isSelected ? Colors.white : Colors.white70,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                  color: isSelected ? _theme.accentOnColor : _theme.textSecondary,
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                 ),
                               ),
                               selected: isSelected,
-                              selectedColor: const Color(0xFF006A4E),
-                              backgroundColor: const Color(0xFF131D2A),
+                              showCheckmark: false,
+                              selectedColor: _theme.accentColor,
+                              backgroundColor: _theme.surfaceColor,
+                              side: BorderSide(
+                                color: isSelected ? _theme.accentColor : _theme.borderColor,
+                              ),
                               onSelected: (_) => setState(() => _selectedDrawIndex = i),
                             ),
                           );
@@ -465,11 +489,11 @@ class _DrawsScreenState extends State<DrawsScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         child: Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(13),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF131D2A),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white10),
+                            color: _theme.surfaceColor,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: _theme.borderColor),
                           ),
                           child: Row(
                             children: [
@@ -478,8 +502,8 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                 children: [
                                   Text(
                                     '${_locale.t('draw_no')}${_locale.formatNumber(currentActive.drawNumber)} • ${DateFormat('d MMMM yyyy').format(currentActive.drawDate)}',
-                                    style: const TextStyle(
-                                      color: Color(0xFFD4AF37),
+                                    style: TextStyle(
+                                      color: _theme.accentColor,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                     ),
@@ -487,7 +511,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     '${_locale.isBangla ? "এই ড্রয়ে বিজয়ী সংখ্যা:" : "Winners in this draw:"} ${_locale.formatNumber(currentActive.totalWinnersCount)} • ${_locale.isBangla ? "মোট সক্রিয়:" : "Total indexed:"} ${_locale.formatNumber(totalNumbers)}',
-                                    style: const TextStyle(color: Colors.white54, fontSize: 11),
+                                    style: TextStyle(color: _theme.textMuted, fontSize: 11.5),
                                   ),
                                 ],
                               ),
@@ -497,7 +521,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
                         ),
                       ),
 
-                    // Prize Numbers Expansion List
+                    // Prize Numbers List
                     Expanded(
                       child: currentActive == null
                           ? const SizedBox()
@@ -508,40 +532,36 @@ class _DrawsScreenState extends State<DrawsScreen> {
                                   tierName: _locale.t('prize_1st'),
                                   amount: _locale.isBangla ? '৳৬,০০,০০০' : '৳6,00,000',
                                   numbers: currentActive.firstPrize,
-                                  cardColor: const Color(0xFFD4AF37).withOpacity(0.15),
-                                  accentColor: const Color(0xFFFFF176),
+                                  accentColor: _theme.accentColor,
+                                  highlightBg: true,
                                 ),
                                 const SizedBox(height: 12),
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_2nd'),
                                   amount: _locale.isBangla ? '৳৩,২৫,০০০' : '৳3,25,000',
                                   numbers: currentActive.secondPrize,
-                                  cardColor: const Color(0xFF006A4E).withOpacity(0.2),
-                                  accentColor: const Color(0xFF00FF66),
+                                  accentColor: _theme.successColor,
                                 ),
                                 const SizedBox(height: 12),
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_3rd'),
                                   amount: _locale.isBangla ? '৳১,০০,০০০' : '৳1,00,000',
                                   numbers: currentActive.thirdPrize,
-                                  cardColor: const Color(0xFF131D2A),
-                                  accentColor: const Color(0xFF81D4FA),
+                                  accentColor: _theme.secondaryAccentColor,
                                 ),
                                 const SizedBox(height: 12),
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_4th'),
                                   amount: _locale.isBangla ? '৳৫০,০০০' : '৳50,000',
                                   numbers: currentActive.fourthPrize,
-                                  cardColor: const Color(0xFF131D2A),
-                                  accentColor: const Color(0xFFFFB74D),
+                                  accentColor: _theme.warningColor,
                                 ),
                                 const SizedBox(height: 12),
                                 _buildPrizeCard(
                                   tierName: _locale.t('prize_5th'),
                                   amount: _locale.isBangla ? '৳১০,০০০' : '৳10,000',
                                   numbers: currentActive.fifthPrize,
-                                  cardColor: const Color(0xFF131D2A),
-                                  accentColor: Colors.white70,
+                                  accentColor: _theme.textSecondary,
                                 ),
                               ],
                             ),
@@ -557,14 +577,16 @@ class _DrawsScreenState extends State<DrawsScreen> {
     required String tierName,
     required String amount,
     required List<String> numbers,
-    required Color cardColor,
     required Color accentColor,
+    bool highlightBg = false,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accentColor.withOpacity(0.4)),
+        color: highlightBg ? accentColor.withOpacity(_theme.isLight ? 0.10 : 0.12) : _theme.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: highlightBg ? accentColor.withOpacity(0.45) : _theme.borderColor,
+        ),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -578,44 +600,44 @@ class _DrawsScreenState extends State<DrawsScreen> {
                   style: TextStyle(
                     color: accentColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 13.5,
                   ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.black38,
+                  color: _theme.surfaceElevated,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   amount,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: _theme.textPrimary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 12.5,
                   ),
                 ),
               ),
             ],
           ),
-          const Divider(color: Colors.white12, height: 16),
+          Divider(color: _theme.borderColor, height: 18),
           Wrap(
-            spacing: 8,
-            runSpacing: 6,
+            spacing: 7,
+            runSpacing: 7,
             children: numbers.map((n) {
               final display = _locale.isBangla ? DigitNormalizer.toBengaliDigits(n) : n;
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0B192C),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.white12),
+                  color: _theme.surfaceElevated,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: _theme.borderColor),
                 ),
                 child: Text(
                   display,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: _theme.textPrimary,
                     fontFamily: 'monospace',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
