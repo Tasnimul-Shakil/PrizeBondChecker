@@ -8,7 +8,10 @@ import 'features/settings/rules_screen.dart';
 import 'features/wallet/wallet_screen.dart';
 import 'services/draw_service.dart';
 import 'services/locale_service.dart';
+import 'services/theme_service.dart';
+import 'services/update_service.dart';
 import 'services/wallet_service.dart';
+import 'widgets/app_drawer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,11 +30,16 @@ void main() async {
   final drawService = DrawService(engine: matchingEngine);
   final walletService = WalletService();
   final localeService = LocaleService();
+  final themeService = ThemeService();
 
   // Initialize offline services and load cached data
   await drawService.initialize();
   await walletService.initialize();
   await localeService.initialize();
+  await themeService.initialize();
+
+  // Privacy-safe one-time anonymous install ping (first launch only)
+  UpdateService.pingAnonymousInstallOnce();
 
   runApp(
     PrizeBondApp(
@@ -56,33 +64,21 @@ class PrizeBondApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Bangladesh Prize Bond Scanner',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0B192C),
-        primaryColor: const Color(0xFF006A4E),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF006A4E),
-          secondary: Color(0xFFD4AF37),
-          surface: Color(0xFF131D2A),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF0B192C),
-          elevation: 0,
-          titleTextStyle: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+    final themeService = ThemeService();
+    return AnimatedBuilder(
+      animation: themeService,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Bangladesh Prize Bond Scanner',
+          debugShowCheckedModeBanner: false,
+          theme: themeService.themeData,
+          home: MainNavigationShell(
+            matchingEngine: matchingEngine,
+            drawService: drawService,
+            walletService: walletService,
           ),
-        ),
-      ),
-      home: MainNavigationShell(
-        matchingEngine: matchingEngine,
-        drawService: drawService,
-        walletService: walletService,
-      ),
+        );
+      },
     );
   }
 }
@@ -104,8 +100,45 @@ class MainNavigationShell extends StatefulWidget {
 }
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
   final LocaleService _locale = LocaleService();
+  final ThemeService _theme = ThemeService();
+  AppUpdateInfo? _availableUpdate;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 3), () => _checkForAppUpdate(silent: true));
+  }
+
+  Future<void> _checkForAppUpdate({bool silent = false}) async {
+    final info = await UpdateService.checkForUpdate();
+    if (!mounted) return;
+    if (info != null && info.hasUpdate) {
+      setState(() => _availableUpdate = info);
+      await UpdateService.showUpdateDialog(
+        context,
+        info,
+        isBangla: _locale.isBangla,
+      );
+    } else if (!silent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: info != null ? const Color(0xFF006A4E) : Colors.amber.shade900,
+          content: Text(
+            info != null
+                ? (_locale.isBangla
+                    ? 'আপনি সর্বশেষ ভার্সন (v${UpdateService.currentVersion}) ব্যবহার করছেন!'
+                    : 'You are already on the latest version (v${UpdateService.currentVersion})!')
+                : (_locale.isBangla
+                    ? 'এই মুহূর্তে আপডেট চেক করা যায়নি।'
+                    : 'Could not check for updates right now.'),
+          ),
+        ),
+      );
+    }
+  }
 
   void _openScanner() {
     Navigator.of(context).push(
@@ -200,12 +233,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     ];
 
     return AnimatedBuilder(
-      animation: _locale,
+      animation: Listenable.merge([_locale, _theme]),
       builder: (context, _) {
+        final hasUpdate = _availableUpdate?.hasUpdate == true;
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop) return;
+            if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+              _scaffoldKey.currentState?.closeDrawer();
+              return;
+            }
             if (_currentIndex != 0) {
               setState(() {
                 _currentIndex = 0;
@@ -218,9 +256,59 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             }
           },
           child: Scaffold(
-            body: IndexedStack(
-              index: _currentIndex,
-              children: screens,
+            key: _scaffoldKey,
+            drawer: AppDrawer(
+              hasUpdate: hasUpdate,
+              onCheckUpdate: () => _checkForAppUpdate(silent: false),
+            ),
+            body: Stack(
+              children: [
+                IndexedStack(
+                  index: _currentIndex,
+                  children: screens,
+                ),
+                // Minimal floating hamburger menu trigger with optional update red dot
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 6,
+                  left: 6,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => _scaffoldKey.currentState?.openDrawer(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.28),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.menu, color: Colors.white, size: 20),
+                            ),
+                            if (hasUpdate)
+                              Positioned(
+                                top: -2,
+                                right: -2,
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFF3B30),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
             floatingActionButton: FloatingActionButton(

@@ -345,6 +345,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           appBar: AppBar(
             backgroundColor: const Color(0xFF0B192C),
             elevation: 0,
+            titleSpacing: 52,
             title: Row(
               children: [
                 ClipRRect(

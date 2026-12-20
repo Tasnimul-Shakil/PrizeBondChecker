@@ -94,7 +94,7 @@ function downloadBuffer(url, redirectsLeft = 5) {
       url,
       {
         headers: {
-          'User-Agent': 'PrizeBondChecker-AutoSync/1.0 (+https://github.com/Tasnimul-Shakil/PriceBondChecker)',
+          'User-Agent': 'PrizeBondChecker-AutoSync/1.0 (+https://github.com/Tasnimul-Shakil/PrizeBondChecker)',
           Accept: 'application/pdf,*/*',
         },
         timeout: 20000,

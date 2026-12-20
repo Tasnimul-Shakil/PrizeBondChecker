@@ -54,3 +54,8 @@ scripts/node_modules/
 *.keystore
 android/key.properties
 android/local.properties
+
+# Local stats, caches & JS build artifacts
+my-private-stats.html
+node_modules/
+dist/

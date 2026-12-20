@@ -20,7 +20,7 @@ class DrawService extends ChangeNotifier {
   /// Default remote hosted endpoint URL.
   /// Automatically updated by `.github/workflows/sync_draws.yml`.
   static const String defaultRemoteUrl =
-      'https://raw.githubusercontent.com/Tasnimul-Shakil/PriceBondChecker/main/data/draws_endpoint.json';
+      'https://raw.githubusercontent.com/Tasnimul-Shakil/PrizeBondChecker/main/data/draws_endpoint.json';
 
   final MatchingEngine matchingEngine;
   List<Draw> _draws = [];

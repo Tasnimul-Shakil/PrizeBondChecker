@@ -227,6 +227,7 @@ class _DrawsScreenState extends State<DrawsScreen> {
           appBar: AppBar(
             backgroundColor: const Color(0xFF0B192C),
             elevation: 0,
+            titleSpacing: 52,
             title: Text(
               _locale.t('draws_title'),
               style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
