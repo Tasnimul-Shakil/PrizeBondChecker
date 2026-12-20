@@ -25,10 +25,16 @@ class ScannerScreen extends StatefulWidget {
   final WalletService widgetWalletService;
   final MatchingEngine matchingEngine;
 
+  /// Auto-launch Google ML Kit Document Scanner immediately on open
+  /// so the user gets live contour detection, auto-crop, perspective straightening,
+  /// and multi-bond batch scanning (like native phone camera Document Mode).
+  final bool autoLaunchDocScanner;
+
   const ScannerScreen({
     super.key,
     required WalletService walletService,
     required this.matchingEngine,
+    this.autoLaunchDocScanner = false,
   }) : widgetWalletService = walletService;
 
   @override
@@ -70,7 +76,13 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     // Latin model handles English digits (0-9) and series prefixes (KA, KH)
     _devanagariRecognizer = TextRecognizer(script: TextRecognitionScript.devanagiri);
     _latinRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
-    _initializeCamera();
+    if (widget.autoLaunchDocScanner) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scanWithDocumentScanner(closeOnCancel: true);
+      });
+    } else {
+      _initializeCamera();
+    }
   }
 
   @override
@@ -417,10 +429,11 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   }
 
   /// Native Google ML Kit Document Scanner:
-  /// - Auto edge/contour detection
+  /// - Auto edge/contour detection (yellow/blue outline around prize bond)
   /// - Perspective straightening (deskew) for tilted photos
   /// - Background removal & contrast enhancement for crisp OCR
-  Future<void> _scanWithDocumentScanner() async {
+  /// - Multi-bond support: scan up to 20 prize bonds in one batch!
+  Future<void> _scanWithDocumentScanner({bool closeOnCancel = false}) async {
     if (_isAnalyzingImage || _isPickingImage) return;
 
     setState(() {
@@ -435,26 +448,94 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
       final options = DocumentScannerOptions(
         documentFormat: DocumentFormat.jpeg,
         mode: ScannerMode.full,
-        pageLimit: 1,
+        pageLimit: 20,
         isGalleryImport: true,
       );
       scanner = DocumentScanner(options: options);
       final result = await scanner.scanDocument();
 
       if (result.images.isEmpty) {
-        // User cancelled document scanner
+        if (closeOnCancel && mounted) {
+          Navigator.of(context).pop();
+        }
         return;
       }
 
-      final scannedPath = result.images.first;
-      final inputImage = InputImage.fromFilePath(scannedPath);
-      await _runOcrPipeline(
-        inputImage,
-        isLiveStream: false,
-        imagePath: scannedPath,
-      );
+      if (result.images.length == 1) {
+        final scannedPath = result.images.first;
+        final inputImage = InputImage.fromFilePath(scannedPath);
+        await _runOcrPipeline(
+          inputImage,
+          isLiveStream: false,
+          imagePath: scannedPath,
+        );
+      } else {
+        // Multi-bond batch from native Document Scanner!
+        int duplicateCount = 0;
+        int failedOcrCount = 0;
+        final newBonds = <Bond>[];
+
+        for (final scannedPath in result.images) {
+          final inputImage = InputImage.fromFilePath(scannedPath);
+          final devResult = await _devanagariRecognizer.processImage(inputImage);
+          var scanned = DigitNormalizer.extractPrimaryBond(devResult.text);
+
+          if (!scanned.isValid) {
+            final latinResult = await _latinRecognizer.processImage(inputImage);
+            scanned = DigitNormalizer.extractPrimaryBond(latinResult.text);
+            if (!scanned.isValid) {
+              scanned = DigitNormalizer.extractPrimaryBond('${devResult.text}\n${latinResult.text}');
+            }
+          }
+
+          if (scanned.isValid && scanned.serial != null) {
+            final serial = scanned.serial!;
+            if (widget.widgetWalletService.containsSerial(serial) ||
+                newBonds.any((b) => b.serialNumber == serial)) {
+              duplicateCount++;
+            } else {
+              newBonds.add(Bond(
+                serialNumber: serial,
+                seriesPrefix: scanned.series,
+                imagePath: scannedPath,
+                batchId: 'DOC_SCAN_${DateTime.now().millisecondsSinceEpoch}',
+                tags: ['Doc Scan'],
+              ));
+            }
+          } else {
+            failedOcrCount++;
+          }
+        }
+
+        int addedCount = 0;
+        if (newBonds.isNotEmpty) {
+          addedCount = await widget.widgetWalletService.addBatch(newBonds);
+        }
+
+        if (mounted) {
+          final messenger = ScaffoldMessenger.of(context);
+          if (closeOnCancel) {
+            Navigator.of(context).pop();
+          }
+          messenger.showSnackBar(
+            SnackBar(
+              backgroundColor: _theme.successColor,
+              duration: const Duration(seconds: 4),
+              content: Text(
+                _locale.isBangla
+                    ? '${DigitNormalizer.toBengaliDigits(result.images.length.toString())}টি ছবির মধ্যে ${DigitNormalizer.toBengaliDigits(addedCount.toString())}টি বন্ড যুক্ত হয়েছে'
+                        '${duplicateCount > 0 ? " (${DigitNormalizer.toBengaliDigits(duplicateCount.toString())}টি ডুপ্লিকেট বাদ)" : ""}'
+                        '${failedOcrCount > 0 ? " (${DigitNormalizer.toBengaliDigits(failedOcrCount.toString())}টি পড়া যায়নি)" : ""}'
+                    : 'Added $addedCount bond(s) from ${result.images.length} scans'
+                        '${duplicateCount > 0 ? " ($duplicateCount duplicate(s) skipped)" : ""}'
+                        '${failedOcrCount > 0 ? " ($failedOcrCount unreadable)" : ""}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+            ),
+          );
+        }
+      }
     } on PlatformException catch (e) {
-      // User dismissed or Play Services scanner unavailable — fall back cleanly
       if (e.code != 'OperationCancelled' && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -462,11 +543,16 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
             content: Text(
               _locale.isBangla
                   ? 'ডকুমেন্ট স্ক্যানার চালু হয়নি। সাধারণ ক্যামেরা ব্যবহার করুন।'
-                  : 'Document scanner unavailable. Please use the camera shutter.',
+                  : 'Document scanner unavailable. Using standard camera.',
               style: const TextStyle(color: Colors.white),
             ),
           ),
         );
+        if (!_isCameraInitialized) {
+          await _initializeCamera();
+        }
+      } else if (closeOnCancel && mounted) {
+        Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
@@ -479,6 +565,9 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
             ),
           ),
         );
+        if (!_isCameraInitialized) {
+          await _initializeCamera();
+        }
       }
     } finally {
       await scanner?.close();
@@ -487,7 +576,9 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
           _isPickingImage = false;
           _isAnalyzingImage = false;
         });
-        _startImageStream();
+        if (_isCameraInitialized) {
+          _startImageStream();
+        }
       }
     }
   }

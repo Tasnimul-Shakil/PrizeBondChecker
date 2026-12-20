@@ -145,6 +145,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         builder: (ctx) => ScannerScreen(
           walletService: widget.walletService,
           matchingEngine: widget.matchingEngine,
+          autoLaunchDocScanner: true,
         ),
       ),
     ).then((_) {
