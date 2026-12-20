@@ -274,7 +274,7 @@ class _RulesScreenState extends State<RulesScreen> {
                           border: Border.all(color: _theme.borderColor),
                         ),
                         child: Text(
-                          'v${UpdateService.currentVersion} (Build 19)',
+                          'v${UpdateService.currentVersion} (Build 20)',
                           style: TextStyle(
                             color: _theme.accentColor,
                             fontSize: 12,

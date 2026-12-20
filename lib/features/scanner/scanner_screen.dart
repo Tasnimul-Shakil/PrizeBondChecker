@@ -233,26 +233,32 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   /// Master OCR pipeline:
   /// 1. If the user opted into their own Gemini API key and is online, tries Gemini Vision FIRST.
   /// 2. Otherwise seamlessly uses 100% offline on-device ML Kit (Devanagari + Latin).
-  Future<void> _runOcrPipeline(InputImage inputImage, {required bool isLiveStream, String? imagePath}) async {
+  Future<void> _runOcrPipeline(
+    InputImage inputImage, {
+    required bool isLiveStream,
+    String? imagePath,
+    bool skipAutoRotate = false,
+  }) async {
     String rawTextDevanagari = '';
     String rawTextLatin = '';
 
     try {
-      // 1. Auto-detect upside-down (180°) bond FIRST using fast on-device ML Kit layout check
-      // so neither Gemini Vision nor ML Kit ever tries to read an upside-down serial!
+      // 1. Fast on-device ML Kit layout read
       final devanagariResult = await _devanagariRecognizer.processImage(inputImage);
       rawTextDevanagari = devanagariResult.text;
       var scanned = DigitNormalizer.extractPrimaryBond(rawTextDevanagari);
       final allBlocks = <TextBlock>[...devanagariResult.blocks];
 
-      if (!isLiveStream && imagePath != null && File(imagePath).existsSync()) {
+      // Only auto-rotate 180° for raw camera/gallery captures — NEVER for images
+      // the user already straightened in the Document Scanner (prevents double-flip bug!).
+      if (!isLiveStream && !skipAutoRotate && imagePath != null && File(imagePath).existsSync()) {
         bool isUpsideDown = false;
         final imgHeight = inputImage.metadata?.size.height ?? 0;
 
         for (final block in allBlocks) {
           final t = block.text;
-          if (t.contains('গণপ্রজাতন্ত্রী') || t.contains('বাংলাদেশ') || t.contains('একশত')) {
-            if (imgHeight > 0 && block.boundingBox.top > imgHeight * 0.45) {
+          if (t.contains('গণপ্রজাতন্ত্রী') || t.contains('বাংলাদেশ')) {
+            if (imgHeight > 0 && block.boundingBox.top > imgHeight * 0.55) {
               isUpsideDown = true;
               break;
             }
@@ -522,6 +528,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
           inputImage,
           isLiveStream: false,
           imagePath: scannedPath,
+          skipAutoRotate: true,
         );
       } else {
         // Multi-bond batch from native Document Scanner!
