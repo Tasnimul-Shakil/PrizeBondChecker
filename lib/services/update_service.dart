@@ -33,7 +33,7 @@ class AppUpdateInfo {
 
 /// Zero-rate-limit GitHub Releases updater + privacy-safe anonymous install ping.
 class UpdateService {
-  static const String currentVersion = '1.3.1';
+  static const String currentVersion = '1.4.0';
   static const String githubRepo = 'Tasnimul-Shakil/PrizeBondChecker';
   static const String appNamespace = 'tasnimul-prizebondchecker';
   static const String _prefsKeyStatsPinged = 'statsPingedV1';
