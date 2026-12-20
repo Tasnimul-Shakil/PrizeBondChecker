@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/matching_engine.dart';
-import 'features/dashboard/dashboard_screen.dart';
 import 'features/draws/draws_screen.dart';
+import 'features/home/my_bonds_screen.dart';
 import 'features/scanner/scanner_screen.dart';
 import 'features/settings/rules_screen.dart';
-import 'features/wallet/wallet_screen.dart';
 import 'services/draw_service.dart';
 import 'services/locale_service.dart';
 import 'services/theme_service.dart';
@@ -219,18 +218,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      DashboardScreen(
+      MyBondsScreen(
         walletService: widget.walletService,
         drawService: widget.drawService,
         matchingEngine: widget.matchingEngine,
         onOpenScanner: _openScanner,
-        onOpenWallet: () => setState(() => _currentIndex = 1),
-        onOpenDraws: () => setState(() => _currentIndex = 2),
-      ),
-      WalletScreen(
-        walletService: widget.walletService,
-        matchingEngine: widget.matchingEngine,
-        onOpenScanner: _openScanner,
+        onOpenDraws: () => setState(() => _currentIndex = 1),
       ),
       DrawsScreen(drawService: widget.drawService),
       const RulesScreen(),
@@ -315,28 +308,41 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 ),
               ],
             ),
-            floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-            floatingActionButton: FloatingActionButton(
+            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+            floatingActionButton: FloatingActionButton.extended(
               backgroundColor: _theme.accentColor,
               foregroundColor: _theme.accentOnColor,
-              elevation: _theme.isNeon ? 10 : 5,
+              elevation: _theme.isNeon ? 10 : 4,
               onPressed: _openScanner,
-              child: const Icon(Icons.qr_code_scanner_rounded, size: 27),
+              icon: const Icon(Icons.document_scanner_rounded, size: 22),
+              label: Text(
+                _locale.isBangla ? 'স্ক্যান' : 'Scan',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             bottomNavigationBar: BottomAppBar(
               color: _theme.surfaceColor,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
-              shape: const CircularNotchedRectangle(),
-              notchMargin: 8,
+              height: 64,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildNavTab(icon: Icons.dashboard_rounded, label: _locale.t('nav_home'), index: 0),
-                  _buildNavTab(icon: Icons.account_balance_wallet_rounded, label: _locale.t('nav_wallet'), index: 1),
-                  const SizedBox(width: 48), // Space for floating scanner button
-                  _buildNavTab(icon: Icons.emoji_events_rounded, label: _locale.t('nav_draws'), index: 2),
-                  _buildNavTab(icon: Icons.menu_book_rounded, label: _locale.t('nav_guide'), index: 3),
+                  _buildNavTab(
+                    icon: Icons.confirmation_number_rounded,
+                    label: _locale.isBangla ? 'আমার বন্ড' : 'My Bonds',
+                    index: 0,
+                  ),
+                  _buildNavTab(
+                    icon: Icons.emoji_events_rounded,
+                    label: _locale.t('nav_draws'),
+                    index: 1,
+                  ),
+                  _buildNavTab(
+                    icon: Icons.menu_book_rounded,
+                    label: _locale.t('nav_guide'),
+                    index: 2,
+                  ),
                 ],
               ),
             ),

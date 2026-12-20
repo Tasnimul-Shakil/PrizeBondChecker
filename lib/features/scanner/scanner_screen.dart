@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/digit_normalizer.dart';
@@ -10,6 +11,7 @@ import '../../core/matching_engine.dart';
 import '../../models/bond.dart';
 import '../../services/document_cropper_service.dart';
 import '../../services/locale_service.dart';
+import '../../services/theme_service.dart';
 import '../../services/wallet_service.dart';
 import 'batch_scanner_tray.dart';
 import 'preview_edit_modal.dart';
@@ -49,6 +51,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   late final TextRecognizer _latinRecognizer;
   final ImagePicker _imagePicker = ImagePicker();
   final LocaleService _locale = LocaleService();
+  final ThemeService _theme = ThemeService();
 
   // Batch Mode state
   final List<Bond> _batchCapturedBonds = [];
@@ -411,6 +414,82 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
       }
     } catch (_) {}
     return null;
+  }
+
+  /// Native Google ML Kit Document Scanner:
+  /// - Auto edge/contour detection
+  /// - Perspective straightening (deskew) for tilted photos
+  /// - Background removal & contrast enhancement for crisp OCR
+  Future<void> _scanWithDocumentScanner() async {
+    if (_isAnalyzingImage || _isPickingImage) return;
+
+    setState(() {
+      _isPickingImage = true;
+      _isAnalyzingImage = true;
+    });
+
+    await _stopImageStream();
+
+    DocumentScanner? scanner;
+    try {
+      final options = DocumentScannerOptions(
+        documentFormat: DocumentFormat.jpeg,
+        mode: ScannerMode.full,
+        pageLimit: 1,
+        isGalleryImport: true,
+      );
+      scanner = DocumentScanner(options: options);
+      final result = await scanner.scanDocument();
+
+      if (result.images.isEmpty) {
+        // User cancelled document scanner
+        return;
+      }
+
+      final scannedPath = result.images.first;
+      final inputImage = InputImage.fromFilePath(scannedPath);
+      await _runOcrPipeline(
+        inputImage,
+        isLiveStream: false,
+        imagePath: scannedPath,
+      );
+    } on PlatformException catch (e) {
+      // User dismissed or Play Services scanner unavailable — fall back cleanly
+      if (e.code != 'OperationCancelled' && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: _theme.warningColor,
+            content: Text(
+              _locale.isBangla
+                  ? 'ডকুমেন্ট স্ক্যানার চালু হয়নি। সাধারণ ক্যামেরা ব্যবহার করুন।'
+                  : 'Document scanner unavailable. Please use the camera shutter.',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: _theme.dangerColor,
+            content: Text(
+              _locale.isBangla ? 'স্ক্যানার ত্রুটি: $e' : 'Scanner error: $e',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        );
+      }
+    } finally {
+      await scanner?.close();
+      if (mounted) {
+        setState(() {
+          _isPickingImage = false;
+          _isAnalyzingImage = false;
+        });
+        _startImageStream();
+      }
+    }
   }
 
   /// High-resolution in-camera document capture snapshot and OCR pipeline.
@@ -1025,19 +1104,21 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
               ),
             ),
 
-            // Instructional banner
+            // Instructional banner (cleanly positioned below header badge, no overlap)
             Positioned(
-              top: topOffset - 50,
-              left: 20,
-              right: 20,
-              child: const Text(
-                'Hold camera steady or tap Capture / Upload below',
+              top: topOffset + boxHeight + 14,
+              left: 24,
+              right: 24,
+              child: Text(
+                _locale.isBangla
+                    ? 'বন্ড বাঁকা বা দূরে থাকলে নিচের "ডকুমেন্ট স্ক্যান" বাটন চাপুন—অটো সোজা ও ক্রপ হবে!'
+                    : 'For tilted bonds or auto background removal, tap Doc Scan below.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
+                  color: Colors.white.withOpacity(0.88),
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  shadows: [Shadow(blurRadius: 6, color: Colors.black)],
+                  shadows: const [Shadow(blurRadius: 6, color: Colors.black)],
                 ),
               ),
             ),
@@ -1148,65 +1229,78 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
 
   Widget _buildSingleModeBottomBar() {
     return Positioned(
-      bottom: 24,
-      left: 16,
-      right: 16,
+      bottom: 22,
+      left: 14,
+      right: 14,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFF131D2A).withOpacity(0.88),
-          borderRadius: BorderRadius.circular(36),
-          border: Border.all(color: Colors.white12),
+          color: _theme.surfaceColor.withOpacity(0.94),
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: _theme.borderColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.5),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
+              color: Colors.black.withOpacity(0.55),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            // 1. Upload from Gallery
+            // 1. Gallery Upload
             _bottomActionIcon(
-              icon: Icons.photo_library,
-              label: _locale.isBangla ? 'ছবি বাছাই' : 'Gallery',
+              icon: Icons.photo_library_rounded,
+              label: _locale.isBangla ? 'গ্যালারি' : 'Gallery',
               onTap: _pickImageFromGallery,
             ),
 
-            // 2. High-Res Document Capture Shutter Button
+            // 2. Smart Document Scanner (Auto-crop + Perspective Straighten)
             GestureDetector(
-              onTap: _captureAndScanPhoto,
+              onTap: _scanWithDocumentScanner,
               child: Container(
-                width: 72,
-                height: 72,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFD4AF37), width: 3.5),
-                  color: Colors.white.withOpacity(0.15),
-                ),
-                padding: const EdgeInsets.all(4),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF006A4E), Color(0xFF0F9D58)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                  color: _theme.accentColor,
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _theme.accentColor.withOpacity(0.40),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                  ),
-                  child: const Center(
-                    child: Icon(Icons.camera_alt, color: Color(0xFFFFF176), size: 32),
-                  ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.document_scanner_rounded, color: _theme.accentOnColor, size: 22),
+                    const SizedBox(width: 7),
+                    Text(
+                      _locale.isBangla ? 'ডক স্ক্যান' : 'Doc Scan',
+                      style: TextStyle(
+                        color: _theme.accentOnColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
 
-            // 3. Manual Entry
+            // 3. Quick Shutter
             _bottomActionIcon(
-              icon: Icons.keyboard,
-              label: _locale.isBangla ? 'নম্বর লিখুন' : 'Type Serial',
+              icon: Icons.camera_alt_rounded,
+              label: _locale.isBangla ? 'ক্যাপচার' : 'Snap',
+              onTap: _captureAndScanPhoto,
+            ),
+
+            // 4. Manual Entry
+            _bottomActionIcon(
+              icon: Icons.keyboard_rounded,
+              label: _locale.isBangla ? 'লিখুন' : 'Type',
               onTap: _openManualEntry,
             ),
           ],

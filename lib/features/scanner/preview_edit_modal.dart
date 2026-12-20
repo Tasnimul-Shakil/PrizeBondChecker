@@ -6,6 +6,7 @@ import '../../models/bond.dart';
 import '../../models/draw.dart';
 import '../../services/document_cropper_service.dart';
 import '../../services/locale_service.dart';
+import '../../services/theme_service.dart';
 import '../../services/wallet_service.dart';
 
 /// Bottom modal sheet shown after a single bond is scanned to allow manual verification,
@@ -32,6 +33,7 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
   late final TextEditingController _serialController;
   late final TextEditingController _tagController;
   final LocaleService _locale = LocaleService();
+  final ThemeService _theme = ThemeService();
   String? _currentImagePath;
   int _imageKeyIndex = 0;
 
@@ -94,9 +96,9 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
     final isAlreadySaved = _isAlreadyInWallet;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF131D2A),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: _theme.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         left: 20,
@@ -307,6 +309,35 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
               ),
               const SizedBox(height: 14),
             ],
+
+            // Verify digits reminder banner (prevents saving misread OCR numbers)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: _theme.accentSoftColor,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: _theme.accentColor.withOpacity(0.35)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.visibility_rounded, color: _theme.accentColor, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _locale.isBangla
+                          ? 'সংরক্ষণের আগে ছবির সাথে ৭টি সংখ্যা মিলিয়ে নিন (প্রয়োজনে জুম বা এডিট করুন)।'
+                          : 'Double-check all 7 digits against the photo before saving (pinch to zoom).',
+                      style: TextStyle(
+                        color: _theme.textPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
 
             // 7-Digit Serial Input (Full Width, Number-only, Large & Prominent)
             TextField(
