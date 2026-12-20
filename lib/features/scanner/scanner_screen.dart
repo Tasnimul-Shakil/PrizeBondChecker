@@ -10,7 +10,6 @@ import '../../core/digit_normalizer.dart';
 import '../../core/matching_engine.dart';
 import '../../models/bond.dart';
 import '../../services/document_cropper_service.dart';
-import '../../services/gemini_ocr_service.dart';
 import '../../services/locale_service.dart';
 import '../../services/theme_service.dart';
 import '../../services/wallet_service.dart';
@@ -57,7 +56,6 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   late final TextRecognizer _devanagariRecognizer;
   late final TextRecognizer _latinRecognizer;
   final ImagePicker _imagePicker = ImagePicker();
-  final GeminiOcrService _geminiOcr = GeminiOcrService();
   final LocaleService _locale = LocaleService();
   final ThemeService _theme = ThemeService();
 
@@ -230,24 +228,13 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     );
   }
 
-  /// Master OCR pipeline:
-  /// 1. For still captures/gallery/Doc Scanner scans, tries Gemini Vision AI FIRST
-  ///    (handles vintage Bangladesh Bank Bengali 9 vs 1 engraved numerals accurately).
-  /// 2. Seamlessly falls back to on-device ML Kit (Devanagari + Latin) if offline or no key set.
+  /// Master OCR pipeline (100% offline on-device ML Kit):
+  /// Runs Devanagari first (Bengali numerals ০-৯), then Latin (English digits/series).
   Future<void> _runOcrPipeline(InputImage inputImage, {required bool isLiveStream, String? imagePath}) async {
     String rawTextDevanagari = '';
     String rawTextLatin = '';
 
     try {
-      // 0. Prefer Gemini Vision AI for still/cropped document images when configured
-      if (!isLiveStream && imagePath != null && File(imagePath).existsSync() && _geminiOcr.isReady) {
-        final aiResult = await _geminiOcr.extractBondFromFile(imagePath);
-        if (aiResult != null) {
-          _handleDetectedBond(aiResult.serial, aiResult.series, imagePath: imagePath);
-          return;
-        }
-      }
-
       // 1. Process with Devanagari model (primary for Bengali numerals ০-৯)
       final devanagariResult = await _devanagariRecognizer.processImage(inputImage);
       rawTextDevanagari = devanagariResult.text;
@@ -492,33 +479,21 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
           String? detectedSerial;
           String? detectedSeries;
 
-          // Try Gemini Vision AI first for maximum accuracy on old Bengali 9 vs 1
-          if (_geminiOcr.isReady) {
-            final aiRes = await _geminiOcr.extractBondFromFile(scannedPath);
-            if (aiRes != null) {
-              detectedSerial = aiRes.serial;
-              detectedSeries = aiRes.series;
+          final inputImage = InputImage.fromFilePath(scannedPath);
+          final devResult = await _devanagariRecognizer.processImage(inputImage);
+          var scanned = DigitNormalizer.extractPrimaryBond(devResult.text);
+
+          if (!scanned.isValid) {
+            final latinResult = await _latinRecognizer.processImage(inputImage);
+            scanned = DigitNormalizer.extractPrimaryBond(latinResult.text);
+            if (!scanned.isValid) {
+              scanned = DigitNormalizer.extractPrimaryBond('${devResult.text}\n${latinResult.text}');
             }
           }
 
-          // Fallback to on-device ML Kit if AI unavailable or returned empty
-          if (detectedSerial == null) {
-            final inputImage = InputImage.fromFilePath(scannedPath);
-            final devResult = await _devanagariRecognizer.processImage(inputImage);
-            var scanned = DigitNormalizer.extractPrimaryBond(devResult.text);
-
-            if (!scanned.isValid) {
-              final latinResult = await _latinRecognizer.processImage(inputImage);
-              scanned = DigitNormalizer.extractPrimaryBond(latinResult.text);
-              if (!scanned.isValid) {
-                scanned = DigitNormalizer.extractPrimaryBond('${devResult.text}\n${latinResult.text}');
-              }
-            }
-
-            if (scanned.isValid && scanned.serial != null) {
-              detectedSerial = scanned.serial;
-              detectedSeries = scanned.series;
-            }
+          if (scanned.isValid && scanned.serial != null) {
+            detectedSerial = scanned.serial;
+            detectedSeries = scanned.series;
           }
 
           if (detectedSerial != null) {
@@ -698,33 +673,23 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
           String? detectedSeries;
           final allBlocks = <TextBlock>[];
 
-          if (_geminiOcr.isReady) {
-            final aiRes = await _geminiOcr.extractBondFromFile(file.path);
-            if (aiRes != null) {
-              detectedSerial = aiRes.serial;
-              detectedSeries = aiRes.series;
+          final inputImage = InputImage.fromFilePath(file.path);
+          final devanagariResult = await _devanagariRecognizer.processImage(inputImage);
+          var scanned = DigitNormalizer.extractPrimaryBond(devanagariResult.text);
+          allBlocks.addAll(devanagariResult.blocks);
+
+          if (!scanned.isValid) {
+            final latinResult = await _latinRecognizer.processImage(inputImage);
+            allBlocks.addAll(latinResult.blocks);
+            scanned = DigitNormalizer.extractPrimaryBond(latinResult.text);
+            if (!scanned.isValid) {
+              scanned = DigitNormalizer.extractPrimaryBond('${devanagariResult.text}\n${latinResult.text}');
             }
           }
 
-          if (detectedSerial == null) {
-            final inputImage = InputImage.fromFilePath(file.path);
-            final devanagariResult = await _devanagariRecognizer.processImage(inputImage);
-            var scanned = DigitNormalizer.extractPrimaryBond(devanagariResult.text);
-            allBlocks.addAll(devanagariResult.blocks);
-
-            if (!scanned.isValid) {
-              final latinResult = await _latinRecognizer.processImage(inputImage);
-              allBlocks.addAll(latinResult.blocks);
-              scanned = DigitNormalizer.extractPrimaryBond(latinResult.text);
-              if (!scanned.isValid) {
-                scanned = DigitNormalizer.extractPrimaryBond('${devanagariResult.text}\n${latinResult.text}');
-              }
-            }
-
-            if (scanned.isValid && scanned.serial != null) {
-              detectedSerial = scanned.serial;
-              detectedSeries = scanned.series;
-            }
+          if (scanned.isValid && scanned.serial != null) {
+            detectedSerial = scanned.serial;
+            detectedSeries = scanned.series;
           }
 
           if (detectedSerial != null) {

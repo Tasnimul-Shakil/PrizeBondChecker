@@ -88,6 +88,199 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
     return widget.walletService.containsSerial(serial);
   }
 
+  /// Flips an ambiguous digit (1 ↔ 9) with a single tap without opening the keyboard.
+  void _toggleOneNineAt(int index) {
+    final current = DigitNormalizer.toEnglishDigits(_serialController.text).padRight(7, '0');
+    if (index < 0 || index >= current.length) return;
+    final ch = current[index];
+    final replacement = ch == '1' ? '9' : (ch == '9' ? '1' : null);
+    if (replacement == null) {
+      _showQuickDigitPicker(index, ch);
+      return;
+    }
+    final updated = current.substring(0, index) + replacement + current.substring(index + 1);
+    _serialController.text = updated;
+    _serialController.selection = TextSelection.collapsed(offset: updated.length);
+  }
+
+  /// Compact 0-9 quick picker when tapping any non-1/9 digit chip.
+  void _showQuickDigitPicker(int index, String currentDigit) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _theme.surfaceColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _locale.isBangla
+                  ? '${DigitNormalizer.toBengaliDigits((index + 1).toString())} নম্বর সংখ্যাটি নির্বাচন করুন'
+                  : 'Pick digit #${index + 1}',
+              style: TextStyle(
+                color: _theme.textPrimary,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
+              children: List.generate(10, (d) {
+                final digitStr = d.toString();
+                final isSelected = digitStr == currentDigit;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    final current =
+                        DigitNormalizer.toEnglishDigits(_serialController.text).padRight(7, '0');
+                    final updated =
+                        current.substring(0, index) + digitStr + current.substring(index + 1);
+                    _serialController.text = updated;
+                    _serialController.selection = TextSelection.collapsed(offset: updated.length);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: isSelected ? _theme.accentColor : _theme.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected ? _theme.accentColor : _theme.borderColor,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          DigitNormalizer.toBengaliDigits(digitStr),
+                          style: TextStyle(
+                            color: isSelected ? _theme.accentOnColor : _theme.textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          digitStr,
+                          style: TextStyle(
+                            color: isSelected
+                                ? _theme.accentOnColor.withOpacity(0.8)
+                                : _theme.textMuted,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInteractiveDigitStrip(String currentSerial) {
+    final normalized = DigitNormalizer.toEnglishDigits(currentSerial).replaceAll(RegExp(r'\D'), '');
+    if (normalized.length != 7) return const SizedBox.shrink();
+
+    final hasAmbiguous = normalized.contains('1') || normalized.contains('9');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        if (hasAmbiguous) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: _theme.accentSoftColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _theme.accentColor.withOpacity(0.4)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.touch_app_rounded, color: _theme.accentColor, size: 16),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    _locale.isBangla
+                        ? 'পুরোনো ফন্টে ১ ও ৯ কাছাকাছি—ভুল মনে হলে নিচের হাইলাইট সংখ্যায় ট্যাপ করে ১↔৯ বদলান।'
+                        : 'Vintage font 1 & 9 look similar — tap any highlighted digit below to flip 1↔9.',
+                    style: TextStyle(
+                      color: _theme.textPrimary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(7, (i) {
+            final d = normalized[i];
+            final bn = DigitNormalizer.toBengaliDigits(d);
+            final isOneOrNine = d == '1' || d == '9';
+
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: i < 6 ? 5 : 0),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: () => _toggleOneNineAt(i),
+                  onLongPress: () => _showQuickDigitPicker(i, d),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isOneOrNine ? _theme.accentSoftColor : _theme.surfaceElevated,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: isOneOrNine ? _theme.accentColor : _theme.borderColor,
+                        width: isOneOrNine ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          bn,
+                          style: TextStyle(
+                            color: isOneOrNine ? _theme.accentColor : _theme.textPrimary,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          isOneOrNine ? '$d ↕' : d,
+                          style: TextStyle(
+                            color: isOneOrNine ? _theme.accentColor : _theme.textMuted,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isWinner = _instantMatches.isNotEmpty;
@@ -369,6 +562,9 @@ class _PreviewEditModalState extends State<PreviewEditModal> {
             const SizedBox(height: 10),
 
             // Bengali Numeral preview
+            _buildInteractiveDigitStrip(currentSerial),
+            const SizedBox(height: 10),
+
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(

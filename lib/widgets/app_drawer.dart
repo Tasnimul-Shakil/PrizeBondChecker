@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../services/gemini_ocr_service.dart';
 import '../services/locale_service.dart';
 import '../services/theme_service.dart';
 import '../services/update_service.dart';
@@ -21,10 +20,9 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final locale = LocaleService();
     final theme = ThemeService();
-    final gemini = GeminiOcrService();
 
     return AnimatedBuilder(
-      animation: Listenable.merge([locale, theme, gemini]),
+      animation: Listenable.merge([locale, theme]),
       builder: (context, _) {
         final isBn = locale.isBangla;
         final isLight = theme.isLight;
@@ -167,26 +165,6 @@ class AppDrawer extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 20),
-
-                      // Gemini AI Vision OCR Settings
-                      _drawerTile(
-                        icon: Icons.auto_awesome_rounded,
-                        iconColor: gemini.isReady ? theme.successColor : accent,
-                        title: isBn ? 'AI ভিশন স্ক্যান (Gemini)' : 'AI Vision OCR (Gemini)',
-                        subtitle: gemini.isReady
-                            ? (isBn ? 'সক্রিয় • নির্ভুল ৯/১ শনাক্তকরণ' : 'Active • High-accuracy 9/1 reading')
-                            : (isBn ? 'অফলাইন ML Kit চলছে (ট্যাপ করে সেট করুন)' : 'Using offline ML Kit (tap to set key)'),
-                        trailing: Icon(Icons.chevron_right, color: subColor, size: 20),
-                        textColor: textColor,
-                        subColor: gemini.isReady ? theme.successColor : subColor,
-                        cardBg: cardBg,
-                        borderCol: borderCol,
-                        onTap: () {
-                          Navigator.pop(context);
-                          GeminiOcrService.showSettingsDialog(context);
-                        },
-                      ),
-                      const SizedBox(height: 10),
 
                       // Check for Updates (with red dot if update available)
                       _drawerTile(
